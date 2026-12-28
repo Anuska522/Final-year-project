@@ -1,0 +1,173 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.8in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+
+% Color palette (clean academic navy & slate)
+\definecolor{PrimaryNavy}{HTML}{1B365D}
+\definecolor{AccentBlue}{HTML}{2B5B84}
+\definecolor{SlateGray}{HTML}{4A5568}
+\definecolor{LightTint}{HTML}{F4F7FA}
+\definecolor{BorderGray}{HTML}{CBD5E0}
+
+% Typography spacing
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\baselinestretch}{1.12}
+
+% Section formatting
+\titleformat{\section}
+  {\large\bfseries\color{PrimaryNavy}}
+  {\thesection.}{0.5em}{}
+  [\vspace{-0.4em}\color{BorderGray}\rule{\textwidth}{0.6pt}]
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{AccentBlue}}
+  {\thesubsection}{0.5em}{}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{SlateGray}\textbf{TrustSOC} --- Literature Survey}
+\fancyhead[R]{\footnotesize\color{SlateGray}AI Security \& Autonomous SOC}
+\fancyfoot[C]{\footnotesize\color{SlateGray}Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \fancyfoot[C]{\footnotesize\color{SlateGray}Page \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+% Clean colored citation helpers matching References [1]..[15]
+\newcommand{\citemark}[1]{{\color{AccentBlue}[#1]}}
+\newcommand{\citerange}[2]{{\color{AccentBlue}[#1--#2]}}
+\newcommand{\citetwo}[2]{{\color{AccentBlue}[#1, #2]}}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+% TITLE BANNER
+%----------------------------------------------------------------------
+\thispagestyle{firstpage}
+\begin{center}
+  {\footnotesize\bfseries\color{AccentBlue} FINAL YEAR RESEARCH PROJECT --- LITERATURE SURVEY}\\[0.5em]
+  {\LARGE\bfseries\color{PrimaryNavy} TrustSOC: A Trust-Aware Multi-Agent AI Framework for Autonomous Cyber Threat Investigation and Policy-Constrained Secure Response}\\[0.6em]
+  {\small\color{SlateGray} \textit{Research Focus: Preventing Adversarial Manipulation, Cross-Agent Contamination, and Unsafe Autonomous Decisions in AI-Powered Cybersecurity Operations}}\\[0.4em]
+  {\footnotesize\color{SlateGray} December 2026}
+\end{center}
+\vspace{0.3em}
+\color{PrimaryNavy}\rule{\textwidth}{1.2pt}
+\color{black}
+\vspace{0.4em}
+
+%----------------------------------------------------------------------
+% 1. LITERATURE SURVEY
+%----------------------------------------------------------------------
+\section{Literature Survey}
+
+Recent academic research from 2023 to 2026 across AI-driven Security Operations Centers (SOCs), indirect prompt injection, multi-agent contagion, and architectural agent defenses can be synthesized into four primary research themes comprising 15 peer-reviewed journal articles and flagship security/AI symposium studies.
+
+\subsection{Multi-Agent AI and Governance in Security Operations Centers (SOCs)}
+\begin{enumerate}[leftmargin=1.6em, itemsep=4pt]
+  \item \textbf{Hammar (2026)} \citemark{1} examines how multi-agent Large Language Model (LLM) systems automate vulnerability discovery, threat planning, and SOC workflows through specialized reasoning, code-generation, and tool-use agents. While demonstrating substantial relief against analyst alert fatigue, the work emphasizes safety and reliability challenges when autonomous agents plan and initiate mitigation actions.
+  \item \textbf{Srinivas et al. (2025)} \citemark{2} survey LLM and agentic automation across SOC workflows---including log summarization, alert triage, and asset discovery---proposing an enterprise capability maturity model and highlighting the foundational requirements for trustworthy, explainable, and safe AI deployment.
+  \item \textbf{Fatouros et al. (2026)} \citemark{3} conduct a systematic review of LLM-based cybersecurity agents, finding that centralized multi-agent orchestration consistently outperforms monolithic models on multi-step tasks, while identifying adversarial robustness (specifically log-borne prompt injection) and limited production-grade realism as persistent open problems.
+  \item \textbf{Habibzadeh et al. (2026)} \citemark{4} provide a comprehensive survey mapping generative AI integration across SOC detection, investigation, and multi-agent mitigation pipelines, noting continuing limitations regarding model hallucinations, response latency, and brittle operational boundaries.
+  \item \textbf{Chinnachamy (2026)} \citemark{5} introduces \textbf{X-MASIR}, an explainable multi-agent LLM incident-response framework employing specialized agents for evidence collection, Cyber Threat Intelligence (CTI) correlation, attack-path reconstruction, risk assessment, and response planning, using confidence-aware consensus to resolve inter-agent conflicts and reduce erroneous recommendations.
+  \item \textbf{De La Cruz et al. (2026)} \citemark{6} present a Design Science Research (DSR) framework for governing AI-assisted SOC operations, proposing a structural broker that logs user requests, AI investigation plans, retrieved telemetry, generated queries, and analyst dispositions through auditable evidence gates.
+\end{enumerate}
+
+\subsection{Indirect Prompt Injection and Security Log Context Contamination}
+\begin{enumerate}[leftmargin=1.6em, itemsep=4pt, resume]
+  \item \textbf{Greshake et al. (2023)} \citemark{7} formalize \textbf{Indirect Prompt Injection (IPI)}, identifying the core ``confused deputy'' vulnerability in LLM-integrated systems: because LLMs process developer instructions and untrusted external data within a shared context window, adversaries can poison external inputs to hijack downstream reasoning and tool invocations.
+  \item \textbf{Karanjai et al. (2026)} \citemark{8} directly evaluate passive prompt injection embedded in network security logs through the \textbf{LogInject} benchmark. Their experiments show that attackers can plant deceptive instructions inside log fields---or split payloads across multiple entries via \textit{context stitching}---to hide malicious activity, trigger false positives, or leak internal topology, achieving baseline attack success rates exceeding 80\% across evaluated models, with layered input/output mitigations reducing but not eliminating the vulnerability.
+\end{enumerate}
+
+\subsection{Cross-Agent Attack Propagation and Multi-Agent Contagion}
+\begin{enumerate}[leftmargin=1.6em, itemsep=4pt, resume]
+  \item \textbf{Lee et al. (2025)} \citemark{9} define \textbf{Prompt Infection}, demonstrating how adversarial instructions can self-replicate from one LLM agent to another across multi-agent ecosystems---even asynchronously via shared context or intermediate artifacts---turning a single compromised agent into a cascading workflow compromise.
+  \item \textbf{Cohen et al. (2025)} \citemark{10} demonstrate \textbf{AI Worms}, zero-click self-replicating prompt payloads that hijack an initial generative AI agent and propagate laterally across connected tools, shared documents, and downstream agents.
+  \item \textbf{Le et al. (2026)} \citemark{11} formulate a mathematical model of \textbf{cross-layer contagion} in multi-agent swarms using a multiplex microscopic Markov chain approach, quantifying how prompt-injection compromises spread across interconnected communication and infrastructure layers.
+\end{enumerate}
+
+\subsection{Architectural Defenses, Policy Enforcement, and Agent Isolation}
+\begin{enumerate}[leftmargin=1.6em, itemsep=4pt, resume]
+  \item \textbf{Chen et al. (2025)} \citemark{12} propose \textbf{StruQ}, enforcing strict structural separation between instruction and data channels coupled with specialized model fine-tuning so models ignore instruction-like strings located inside data blocks.
+  \item \textbf{Chen et al. (2025)} \citemark{13} develop \textbf{SecAlign}, using preference optimization to train LLMs to resist prompt injections by prioritizing trusted developer instructions over adversarial payloads embedded in external observations.
+  \item \textbf{Debenedetti et al. (2026)} \citemark{14} introduce \textbf{CaMeL}, defending against prompt injections \textit{by design} through a dual-model architecture that isolates a privileged planner (shielded from raw untrusted text) from quarantined data parsers while enforcing capability-based control and data-flow policies.
+  \item \textbf{He et al. (2026)} \citemark{15} propose \textbf{AttriGuard}, defending tool-using LLM agents at the execution boundary via causal attribution and counterfactual evaluation to verify whether a proposed tool invocation is genuinely driven by the user's intent or induced by tainted external data.
+\end{enumerate}
+
+\subsection{Comparative Literature Synthesis and Identified Research Gap}
+
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm} >{\centering\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Research Cluster} & \textbf{Studies} & \textbf{Primary Focus} & \textbf{Limitation / Gap Addressed by TrustSOC} \\
+\midrule
+Multi-Agent AI SOCs \& Governance & \citerange{1}{6} & Alert triage, CTI correlation, explainability, decision audit trails & Implicitly trusts ingested logs and inter-agent messages; lacks adversarial taint tracking and injection resistance. \\
+Log-Borne \& Indirect Prompt Injection & \citetwo{7}{8} & Exploiting mixed instruction/data contexts; passive log poisoning & Exposes severe SOC vulnerability ($>80\%$ baseline ASR in \citemark{8}) without a full multi-agent mitigation architecture. \\
+Multi-Agent Attack Contagion & \citerange{9}{11} & Self-replicating prompts and cascade spread across agents & Focuses on modeling/demonstrating contagion rather than SOC-specific isolation and forensic verification. \\
+Control/Data Isolation \& Tool Defenses & \citerange{12}{15} & Structured queries, alignment, dual-LLM isolation, causal checks & Targets general single-agent tool calls; lacks SOC-specific \textbf{evidence-grounded verification} and \textbf{multi-agent provenance tracking}. \\
+\bottomrule
+\end{tabularx}
+\caption{Thematic comparison of recent literature (2023--2026) and research gaps.}
+\end{table}
+
+\vspace{-0.4em}
+\noindent\fcolorbox{BorderGray}{LightTint}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{%
+    \textbf{\color{PrimaryNavy}Synthesis of Research Gap:} Existing AI-SOC platforms prioritize detection accuracy and narrative automation while assuming telemetry and inter-agent handoffs are benign. Conversely, prompt-injection defenses largely isolate single-agent tool invocations rather than cooperative multi-agent forensic workflows. There remains a critical research gap for an integrated cybersecurity framework uniting \textbf{(i) trust-labeled log provenance}, \textbf{(ii) isolated inter-agent communication preventing cross-agent contamination}, \textbf{(iii) deterministic evidence-grounded verification of analytical claims}, and \textbf{(iv) external policy-constrained action enforcement}.%
+  }%
+}
+
+%----------------------------------------------------------------------
+% 2. REFERENCES
+%----------------------------------------------------------------------
+\section{References}
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=2.4em, itemsep=3.5pt]
+  \item K. Hammar, ``Multiagent LLM Systems for Security Operations,'' \textit{IEEE Security \& Privacy}, 2026.
+
+  \item S. Srinivas, B. Kirk, J. Zendejas, M. Espino, M. Boskovich, A. B. Bari, K. Dajani, and N. Alzahrani, ``AI-Augmented SOC: A Survey of LLMs and Agents for Security Automation,'' \textit{Journal of Cybersecurity and Privacy}, vol. 5, no. 4, 2025.
+
+  \item G. Fatouros, K. Mavrogiorgos, G. Makridis, J. Soldatos, and D. Kyriazis, ``LLM-Based Agents for Cybersecurity: A Systematic Review of Architectures, Applications, and Open Challenges,'' \textit{Journal of Cybersecurity and Privacy}, vol. 6, no. 5, 2026.
+
+  \item A. Habibzadeh, F. Feyzi, and R. E. Atani, ``Large Language Models for Security Operations Centers: A Comprehensive Survey,'' \textit{Journal of Electrical and Computer Engineering}, 2026.
+
+  \item T. Chinnachamy, ``X-MASIR: An Explainable Multi-Agent Large Language Model Framework for Automated Security Incident Response,'' \textit{International Journal of Artificial Intelligence \& Machine Learning (IJAIML)}, vol. 5, no. 2, pp. 139--175, Sep. 2026.
+
+  \item E. A. De La Cruz, R. Sahay, and M. R. Al Mamun, ``Governing AI-Assisted Security Operations: A Design Science Framework for Operational Decision Support,'' \textit{arXiv preprint}, May 2026.
+
+  \item K. Greshake, S. Abdelnabi, S. Mishra, C. Endres, T. Holz, and M. Fritz, ``Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection,'' in \textit{Proceedings of the ACM Workshop on Artificial Intelligence and Security (AISec @ CCS)}, 2023.
+
+  \item R. Karanjai, Y. Lu, H. H. Madhavarao, L. Xu, and W. Shi, ``Context Contamination in LLM Analysis of Network Security Logs: Poison with Passive Prompt Injection and Mitigation Evaluation,'' in \textit{Proceedings of the 35th USENIX Security Symposium (USENIX Security 2026)}, 2026.
+
+  \item D. Lee, M. Tiwari, and B. Miranda, ``Prompt Infection: LLM-to-LLM Prompt Injection within Multi-Agent Systems,'' in \textit{Workshop on Security and Artificial Intelligence (SECAI) @ ESORICS}, 2025.
+
+  \item S. Cohen, R. Bitton, and B. Nassi, ``Here Comes The AI Worm: Unleashing Zero-click Worms that Target GenAI-Powered Applications,'' in \textit{Proceedings of the 32nd ACM SIGSAC Conference on Computer and Communications Security (CCS 2025)}, 2025.
+
+  \item T. D. Le, T. D. Dinh, T. L. Q. Nguyen, and C. D. Nguyen, ``Cross-layer Contagion of Prompt Injections in Multi-Agent Swarms: A Multiplex Microscopic Markov Chain Approach,'' \textit{Cybersecurity}, Jul. 2026.
+
+  \item S. Chen, J. Piet, C. Sitawarin, and D. Wagner, ``StruQ: Defending Against Prompt Injection with Structured Queries,'' in \textit{Proceedings of the 34th USENIX Security Symposium (USENIX Security 2025)}, 2025.
+
+  \item S. Chen, A. Zharmagambetov, S. Mahloujifar, K. Chaudhuri, D. Wagner, and C. Guo, ``SecAlign: Defending Against Prompt Injection with Preference Optimization,'' in \textit{Proceedings of the ACM SIGSAC Conference on Computer and Communications Security (CCS 2025)}, 2025.
+
+  \item E. Debenedetti, I. Shumailov, T. Fan, J. Hayes, N. Carlini, D. Fabian, C. Kern, C. Shi, A. Terzis, and F. Tramèr, ``Defeating Prompt Injections by Design,'' in \textit{IEEE Conference on Secure and Trustworthy Machine Learning (SaTML 2026)}, 2026.
+
+  \item Y. He, H. Zhu, Y. Li, S. Shao, H. Yao, Z. Liu, and Z. Qin, ``AttriGuard: Defeating Indirect Prompt Injection in LLM Agents via Causal Attribution of Tool Invocations,'' in \textit{Proceedings of the 35th USENIX Security Symposium (USENIX Security 2026)}, 2026.
+\end{enumerate}
+
+\end{document}

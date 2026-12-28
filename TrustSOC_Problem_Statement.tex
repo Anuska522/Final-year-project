@@ -1,0 +1,83 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.78in]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+
+% Color palette
+\definecolor{PrimaryNavy}{HTML}{1B365D}
+\definecolor{AccentBlue}{HTML}{2B5B84}
+\definecolor{SlateGray}{HTML}{4A5568}
+\definecolor{LightTint}{HTML}{F4F7FA}
+\definecolor{BorderGray}{HTML}{CBD5E0}
+
+% Typography spacing
+\setlength{\parskip}{5.5pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\baselinestretch}{1.13}
+
+% Section formatting
+\titleformat{\section}
+  {\large\bfseries\color{PrimaryNavy}}
+  {\thesection.}{0.5em}{}
+  [\vspace{-0.4em}\color{BorderGray}\rule{\textwidth}{0.6pt}]
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{SlateGray}\textbf{TrustSOC} --- Problem Statement}
+\fancyhead[R]{\footnotesize\color{SlateGray}AI Security \& Autonomous SOC}
+\fancyfoot[C]{\footnotesize\color{SlateGray}Page \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \fancyfoot[C]{\footnotesize\color{SlateGray}Page \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\begin{document}
+
+%----------------------------------------------------------------------
+% TITLE BANNER
+%----------------------------------------------------------------------
+\thispagestyle{firstpage}
+\begin{center}
+  {\footnotesize\bfseries\color{AccentBlue} FINAL YEAR RESEARCH PROJECT --- PROBLEM STATEMENT}\\[0.5em]
+  {\LARGE\bfseries\color{PrimaryNavy} TrustSOC: A Trust-Aware Multi-Agent AI Framework for Autonomous Cyber Threat Investigation and Policy-Constrained Secure Response}\\[0.6em]
+  {\small\color{SlateGray} \textit{Research Focus: Preventing Adversarial Manipulation, Cross-Agent Contamination, and Unsafe Autonomous Decisions in AI-Powered Cybersecurity Operations}}\\[0.4em]
+  {\footnotesize\color{SlateGray} December 2026}
+\end{center}
+\vspace{0.3em}
+\color{PrimaryNavy}\rule{\textwidth}{1.2pt}
+\color{black}
+\vspace{0.5em}
+
+%----------------------------------------------------------------------
+% PROBLEM STATEMENT
+%----------------------------------------------------------------------
+\section{Problem Statement}
+
+Modern Security Operations Centers (SOCs) increasingly rely on collaborative multi-agent Large Language Model (LLM) architectures to automate high-volume alert triage, threat investigation, and incident response planning. However, connecting autonomous LLM agents directly to raw network and host telemetry (such as Zeek, Suricata, Wazuh, and authentication logs) exposes a fundamental architectural vulnerability: because LLMs process system instructions, inter-agent summaries, and untrusted log strings inside a unified context, adversaries can embed deceptive natural-language instructions within attacker-controlled network traffic or system events that later enter the SOC pipeline.
+
+\vspace{0.2em}
+\noindent\fcolorbox{BorderGray}{LightTint}{%
+  \parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{%
+    \textbf{\color{PrimaryNavy}Core Security Challenge:} In unprotected multi-agent SOC pipelines, raw untrusted security logs share the same reasoning channel as trusted control instructions and inter-agent communications, creating three compounding failure modes:%
+  }%
+}
+\vspace{0.2em}
+
+\begin{enumerate}[leftmargin=1.8em, itemsep=4.5pt]
+  \item \textbf{Log-Borne Manipulation:} Malicious payloads embedded in raw security logs can hijack an upstream detection or triage agent, causing it to suppress genuine alerts, misclassify active attacks as benign, or fabricate misleading forensic conclusions.
+  \item \textbf{Cross-Agent Contamination:} Because downstream investigation and response agents typically treat upstream summaries as trusted context, a localized prompt injection inside an initial triage agent can propagate horizontally and vertically across the agent pipeline, corrupting downstream reasoning and incident reports.
+  \item \textbf{Unconstrained Unsafe Autonomy:} Without deterministic evidence verification and an independent security policy boundary, a manipulated response-planning agent can recommend or trigger high-impact, unauthorized containment actions (such as isolating critical production hosts or altering firewall policies) without verifiable forensic evidence.
+\end{enumerate}
+
+Therefore, there is an urgent need for a trust-aware multi-agent cybersecurity architecture that enforces strict data provenance, isolates untrusted content from inter-agent control channels, verifies every critical AI conclusion against immutable supporting evidence, and constrains autonomous response execution via an external policy enforcement engine without severely degrading legitimate investigation accuracy or latency.
+
+\end{document}
