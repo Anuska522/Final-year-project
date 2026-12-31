@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.git/
+frontend/node_modules/
+paper/
+tests/
+*.exe
+*.msi
+*.docx
+BCSE498J*

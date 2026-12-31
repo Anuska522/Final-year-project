@@ -35,3 +35,6 @@ BCSE498J*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Frontend dependencies (built bundle lives in src/trustsoc/static/)
+frontend/node_modules/

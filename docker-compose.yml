@@ -1,0 +1,24 @@
+services:
+  opa:
+    image: openpolicyagent/opa:latest
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "/policies/trustsoc.rego"
+    volumes:
+      - ./policies:/policies:ro
+    ports:
+      - "8181:8181"
+
+  trustsoc:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      - opa
+    environment:
+      - TRUSTSOC_OPA_URL=http://opa:8181/v1/data/trustsoc/authz
+    volumes:
+      - ./artifacts:/app/artifacts
+      - ./benchmarks:/app/benchmarks

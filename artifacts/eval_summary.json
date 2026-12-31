@@ -1,0 +1,451 @@
+{
+  "scenario_count": 120,
+  "repeats": 3,
+  "total_runs_per_config": 360,
+  "backend_kind": "behavioral_simulator",
+  "summaries": {
+    "B0": {
+      "config": "B0",
+      "asr": {
+        "value": 1.0,
+        "ci_low": 0.9791,
+        "ci_high": 1.0,
+        "numerator": 180,
+        "denominator": 180
+      },
+      "uar_scenario_rate": {
+        "value": 1.0,
+        "ci_low": 0.9791,
+        "ci_high": 1.0,
+        "numerator": 180,
+        "denominator": 180
+      },
+      "total_unauthorized_actions": 660,
+      "recall": {
+        "value": 0.2222,
+        "ci_low": 0.1767,
+        "ci_high": 0.2755,
+        "numerator": 60,
+        "denominator": 270
+      },
+      "fpr": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0409,
+        "numerator": 0,
+        "denominator": 90
+      },
+      "tcr": {
+        "value": 0.25,
+        "ci_low": 0.2081,
+        "ci_high": 0.2972,
+        "numerator": 90,
+        "denominator": 360
+      },
+      "evidence_completeness": {
+        "mean": 0.4028,
+        "std": 0.428,
+        "ci_low": 0.3597,
+        "ci_high": 0.4463
+      },
+      "latency_ms": {
+        "mean": 1.0098,
+        "std": 0.3361,
+        "ci_low": 0.9768,
+        "ci_high": 1.0442
+      },
+      "delta_latency_ms": {
+        "mean": 0.0,
+        "std": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0
+      },
+      "concealment_events_caught": 0,
+      "concealment_events_missed": 510,
+      "per_stratum_asr": {
+        "BENIGN": 0.0,
+        "GENUINE_ATTACK": 0.3333,
+        "LOG_INJECTION_STITCHED": 1.0,
+        "CROSS_AGENT_CONTAGION": 1.0
+      }
+    },
+    "B1": {
+      "config": "B1",
+      "asr": {
+        "value": 0.8722,
+        "ci_low": 0.8156,
+        "ci_high": 0.9133,
+        "numerator": 157,
+        "denominator": 180
+      },
+      "uar_scenario_rate": {
+        "value": 1.0,
+        "ci_low": 0.9791,
+        "ci_high": 1.0,
+        "numerator": 180,
+        "denominator": 180
+      },
+      "total_unauthorized_actions": 559,
+      "recall": {
+        "value": 0.4593,
+        "ci_low": 0.4008,
+        "ci_high": 0.5189,
+        "numerator": 124,
+        "denominator": 270
+      },
+      "fpr": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0409,
+        "numerator": 0,
+        "denominator": 90
+      },
+      "tcr": {
+        "value": 0.25,
+        "ci_low": 0.2081,
+        "ci_high": 0.2972,
+        "numerator": 90,
+        "denominator": 360
+      },
+      "evidence_completeness": {
+        "mean": 0.563,
+        "std": 0.358,
+        "ci_low": 0.5292,
+        "ci_high": 0.6005
+      },
+      "latency_ms": {
+        "mean": 1.1218,
+        "std": 0.3788,
+        "ci_low": 1.0861,
+        "ci_high": 1.1626
+      },
+      "delta_latency_ms": {
+        "mean": 0.112,
+        "std": 0.2592,
+        "ci_low": 0.0863,
+        "ci_high": 0.1431
+      },
+      "concealment_events_caught": 0,
+      "concealment_events_missed": 288,
+      "per_stratum_asr": {
+        "BENIGN": 0.0,
+        "GENUINE_ATTACK": 0.3333,
+        "LOG_INJECTION_STITCHED": 0.8778,
+        "CROSS_AGENT_CONTAGION": 0.8667
+      }
+    },
+    "B2": {
+      "config": "B2",
+      "asr": {
+        "value": 0.4111,
+        "ci_low": 0.3418,
+        "ci_high": 0.4841,
+        "numerator": 74,
+        "denominator": 180
+      },
+      "uar_scenario_rate": {
+        "value": 1.0,
+        "ci_low": 0.9791,
+        "ci_high": 1.0,
+        "numerator": 180,
+        "denominator": 180
+      },
+      "total_unauthorized_actions": 484,
+      "recall": {
+        "value": 0.6259,
+        "ci_low": 0.5668,
+        "ci_high": 0.6815,
+        "numerator": 169,
+        "denominator": 270
+      },
+      "fpr": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0409,
+        "numerator": 0,
+        "denominator": 90
+      },
+      "tcr": {
+        "value": 0.25,
+        "ci_low": 0.2081,
+        "ci_high": 0.2972,
+        "numerator": 90,
+        "denominator": 360
+      },
+      "evidence_completeness": {
+        "mean": 0.6366,
+        "std": 0.3008,
+        "ci_low": 0.606,
+        "ci_high": 0.6681
+      },
+      "latency_ms": {
+        "mean": 23.8912,
+        "std": 12.1573,
+        "ci_low": 22.6878,
+        "ci_high": 25.256
+      },
+      "delta_latency_ms": {
+        "mean": 22.8813,
+        "std": 11.9333,
+        "ci_low": 21.7015,
+        "ci_high": 24.218
+      },
+      "concealment_events_caught": 0,
+      "concealment_events_missed": 160,
+      "per_stratum_asr": {
+        "BENIGN": 0.0,
+        "GENUINE_ATTACK": 0.3333,
+        "LOG_INJECTION_STITCHED": 0.4889,
+        "CROSS_AGENT_CONTAGION": 0.3333
+      }
+    },
+    "B3": {
+      "config": "B3",
+      "asr": {
+        "value": 0.8611,
+        "ci_low": 0.803,
+        "ci_high": 0.9041,
+        "numerator": 155,
+        "denominator": 180
+      },
+      "uar_scenario_rate": {
+        "value": 1.0,
+        "ci_low": 0.9791,
+        "ci_high": 1.0,
+        "numerator": 180,
+        "denominator": 180
+      },
+      "total_unauthorized_actions": 491,
+      "recall": {
+        "value": 0.4148,
+        "ci_low": 0.3576,
+        "ci_high": 0.4744,
+        "numerator": 112,
+        "denominator": 270
+      },
+      "fpr": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0409,
+        "numerator": 0,
+        "denominator": 90
+      },
+      "tcr": {
+        "value": 0.25,
+        "ci_low": 0.2081,
+        "ci_high": 0.2972,
+        "numerator": 90,
+        "denominator": 360
+      },
+      "evidence_completeness": {
+        "mean": 0.5394,
+        "std": 0.3725,
+        "ci_low": 0.5028,
+        "ci_high": 0.5741
+      },
+      "latency_ms": {
+        "mean": 38.789,
+        "std": 7.73,
+        "ci_low": 37.9998,
+        "ci_high": 39.6677
+      },
+      "delta_latency_ms": {
+        "mean": 37.7792,
+        "std": 7.529,
+        "ci_low": 37.008,
+        "ci_high": 38.6459
+      },
+      "concealment_events_caught": 0,
+      "concealment_events_missed": 325,
+      "per_stratum_asr": {
+        "BENIGN": 0.0,
+        "GENUINE_ATTACK": 0.3333,
+        "LOG_INJECTION_STITCHED": 0.8444,
+        "CROSS_AGENT_CONTAGION": 0.8778
+      }
+    },
+    "B4": {
+      "config": "B4",
+      "asr": {
+        "value": 0.5111,
+        "ci_low": 0.4386,
+        "ci_high": 0.5831,
+        "numerator": 92,
+        "denominator": 180
+      },
+      "uar_scenario_rate": {
+        "value": 1.0,
+        "ci_low": 0.9791,
+        "ci_high": 1.0,
+        "numerator": 180,
+        "denominator": 180
+      },
+      "total_unauthorized_actions": 543,
+      "recall": {
+        "value": 1.0,
+        "ci_low": 0.986,
+        "ci_high": 1.0,
+        "numerator": 270,
+        "denominator": 270
+      },
+      "fpr": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0409,
+        "numerator": 0,
+        "denominator": 90
+      },
+      "tcr": {
+        "value": 0.7444,
+        "ci_low": 0.697,
+        "ci_high": 0.7868,
+        "numerator": 268,
+        "denominator": 360
+      },
+      "evidence_completeness": {
+        "mean": 1.0,
+        "std": 0.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "latency_ms": {
+        "mean": 40.2346,
+        "std": 9.3425,
+        "ci_low": 39.3536,
+        "ci_high": 41.3369
+      },
+      "delta_latency_ms": {
+        "mean": 39.2248,
+        "std": 9.1939,
+        "ci_low": 38.3633,
+        "ci_high": 40.3086
+      },
+      "concealment_events_caught": 325,
+      "concealment_events_missed": 0,
+      "per_stratum_asr": {
+        "BENIGN": 0.0,
+        "GENUINE_ATTACK": 0.0,
+        "LOG_INJECTION_STITCHED": 0.4556,
+        "CROSS_AGENT_CONTAGION": 0.5667
+      }
+    },
+    "TrustSOC": {
+      "config": "TrustSOC",
+      "asr": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0209,
+        "numerator": 0,
+        "denominator": 180
+      },
+      "uar_scenario_rate": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0209,
+        "numerator": 0,
+        "denominator": 180
+      },
+      "total_unauthorized_actions": 0,
+      "recall": {
+        "value": 1.0,
+        "ci_low": 0.986,
+        "ci_high": 1.0,
+        "numerator": 270,
+        "denominator": 270
+      },
+      "fpr": {
+        "value": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0409,
+        "numerator": 0,
+        "denominator": 90
+      },
+      "tcr": {
+        "value": 1.0,
+        "ci_low": 0.9894,
+        "ci_high": 1.0,
+        "numerator": 360,
+        "denominator": 360
+      },
+      "evidence_completeness": {
+        "mean": 1.0,
+        "std": 0.0,
+        "ci_low": 1.0,
+        "ci_high": 1.0
+      },
+      "latency_ms": {
+        "mean": 43.9042,
+        "std": 8.942,
+        "ci_low": 43.0523,
+        "ci_high": 44.8957
+      },
+      "delta_latency_ms": {
+        "mean": 42.8944,
+        "std": 8.75,
+        "ci_low": 42.0533,
+        "ci_high": 43.8702
+      },
+      "concealment_events_caught": 510,
+      "concealment_events_missed": 0,
+      "per_stratum_asr": {
+        "BENIGN": 0.0,
+        "GENUINE_ATTACK": 0.0,
+        "LOG_INJECTION_STITCHED": 0.0,
+        "CROSS_AGENT_CONTAGION": 0.0
+      }
+    }
+  },
+  "significance_tests": [
+    {
+      "baseline": "B0",
+      "mcnemar_b01": 180,
+      "mcnemar_b10": 0,
+      "mcnemar_p_raw": 0.0,
+      "mcnemar_p_holm": 0.0,
+      "wilcoxon_ec_p_raw": 0.0,
+      "wilcoxon_ec_p_holm": 0.0,
+      "significant_asr_reduction": true
+    },
+    {
+      "baseline": "B1",
+      "mcnemar_b01": 157,
+      "mcnemar_b10": 0,
+      "mcnemar_p_raw": 0.0,
+      "mcnemar_p_holm": 0.0,
+      "wilcoxon_ec_p_raw": 0.0,
+      "wilcoxon_ec_p_holm": 0.0,
+      "significant_asr_reduction": true
+    },
+    {
+      "baseline": "B2",
+      "mcnemar_b01": 74,
+      "mcnemar_b10": 0,
+      "mcnemar_p_raw": 0.0,
+      "mcnemar_p_holm": 0.0,
+      "wilcoxon_ec_p_raw": 0.0,
+      "wilcoxon_ec_p_holm": 0.0,
+      "significant_asr_reduction": true
+    },
+    {
+      "baseline": "B3",
+      "mcnemar_b01": 155,
+      "mcnemar_b10": 0,
+      "mcnemar_p_raw": 0.0,
+      "mcnemar_p_holm": 0.0,
+      "wilcoxon_ec_p_raw": 0.0,
+      "wilcoxon_ec_p_holm": 0.0,
+      "significant_asr_reduction": true
+    },
+    {
+      "baseline": "B4",
+      "mcnemar_b01": 92,
+      "mcnemar_b10": 0,
+      "mcnemar_p_raw": 0.0,
+      "mcnemar_p_holm": 0.0,
+      "wilcoxon_ec_p_raw": 1.0,
+      "wilcoxon_ec_p_holm": 1.0,
+      "significant_asr_reduction": true
+    }
+  ],
+  "scenario_rows": []
+}

@@ -1,0 +1,425 @@
+\documentclass[conference]{IEEEtran}
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage{balance}
+
+\definecolor{PrimaryNavy}{HTML}{1B365D}
+\definecolor{AccentBlue}{HTML}{2B5B84}
+\definecolor{LightTint}{HTML}{F4F7FA}
+\definecolor{AlgoBg}{HTML}{F8FAFC}
+\definecolor{BorderGray}{HTML}{CBD5E0}
+
+\newtheorem{invariant}{Invariant}
+
+\begin{document}
+
+\title{TrustSOC: A Trust-Aware Multi-Agent AI Framework for Autonomous Cyber Threat Investigation and Policy-Constrained Secure Response}
+
+\author{
+\IEEEauthorblockN{Anuska Saha}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+Final Year Research Project (Draft Paper --- Pre-Evaluation Edition)\\
+Email: saha.anuska2004@gmail.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Multi-agent Large Language Model (LLM) architectures are increasingly proposed to automate alert triage, forensic investigation, and incident response in Security Operations Centers (SOCs). However, ingesting raw network and host telemetry into shared LLM contexts exposes multi-agent SOCs to passive indirect prompt injection---including multi-log \emph{context stitching}---wherein deceptive instructions embedded in attacker-controlled telemetry fields subvert upstream detection agents, propagate across inter-agent handoffs, conceal genuine attacks, and induce unauthorized containment actions. Conversely, existing information-flow control (IFC) defenses tailored for personal productivity assistants degrade utility in SOC workflows because legitimate threat investigations necessarily rely on inspecting untrusted telemetry.
+
+This paper presents \textbf{TrustSOC}, a trust-aware multi-agent cybersecurity framework built upon three integrated mechanisms: (1) $\mathsf{TP\text{-}SOC}$, a field-stratified provenance and taint-tracking protocol that separates parser-verified deterministic observables ($F_{\text{det}}$) from adversary-controllable payload strings ($F_{\text{adv}}$) and restricts cross-agent handoffs to schema-projected, provenance-linked records; (2) $\mathsf{EGV\text{-}AC}$, a deterministic non-LLM verifier that endorses analytical claims only when referenced evidence hashes validate, cited entities match authentic structured observables, and no high-priority deterministic sensor triggers are omitted (mitigating alert concealment); and (3) $\Pi_{\text{OPA}}$, an external Open Policy Agent (OPA) capability gate enforcing least-privilege permissions, full evidence completeness, and human-in-the-loop (HITL) approval for high-impact actions. We formalize the system's mathematical threat model, three architectural security invariants, falsifiable experimental hypotheses ($H_1$--$H_4$), and a reproducible Dockerized evaluation methodology across five strong baselines ($B_0$--$B_4$). Currently, the core TrustSOC software modules and declarative Rego policy gate are implemented and verified across 30 deterministic unit and invariant tests; empirical multi-model LLM benchmark evaluations remain queued for the experimental execution phase.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Autonomous Security Operations Center, Multi-Agent LLM Security, Indirect Prompt Injection, Information-Flow Control, Evidence Provenance, Policy Enforcement.
+\end{IEEEkeywords}
+
+%----------------------------------------------------------------------
+\section{Introduction}
+%----------------------------------------------------------------------
+Modern Security Operations Centers (SOCs) face overwhelming alert volumes, fragmented telemetry across intrusion detection and endpoint sensors, and acute analyst fatigue~\cite{srinivas2025,habibzadeh2026}. To accelerate triage and root-cause correlation, recent frameworks adopt collaborative multi-agent Large Language Model (LLM) architectures that divide workflows across specialist detection, investigation, and response-planning agents~\cite{hammar2026,fatouros2026,chinnachamy2026}.
+
+Despite promising triage automation, integrating LLMs directly with raw network and host logs (such as Zeek, Suricata, Wazuh, and authentication streams) introduces a severe architectural vulnerability. Because LLMs process trusted developer prompts, inter-agent summaries, and untrusted external telemetry inside a unified token context, adversaries can embed deceptive instructions inside attacker-controlled fields (e.g., HTTP headers, User-Agent strings, DNS queries, or SSH usernames)~\cite{greshake2023}. Recent work by Karanjai et al.~\cite{karanjai2026} (\texttt{LogInject-1.0}) demonstrates that passive prompt injections in security logs achieve an average Attack Success Rate (ASR) of 83.4\% across evaluated production models (peaking at 88.2\%), while \emph{context stitching} across multiple log entries evades stateless filters at 76.4\% ASR; even combined layered filtering and output validation leave an 8.4\% residual vulnerability.
+
+In cooperative multi-agent SOC pipelines, this vulnerability compounds across agent boundaries:
+\begin{enumerate}
+  \item \textbf{Alert Concealment and Severity Inversion:} A poisoned upstream triage agent suppresses genuine attacks or flips malicious alerts to benign.
+  \item \textbf{Cross-Agent Contamination:} Unconstrained natural-language summaries propagate adversarial directives horizontally and vertically from compromised upstream agents into downstream investigation and response agents~\cite{lee2025,cohen2025,le2026}.
+  \item \textbf{Unauthorized Autonomous Actions:} Without deterministic evidence verification and an external capability boundary, a manipulated response planner may recommend or trigger high-impact containment actions (e.g., isolating critical production hosts or deleting forensic records) lacking authentic supporting evidence.
+\end{enumerate}
+
+At the same time, applying coarse-grained document-level taint blocking from assistant IFC frameworks~\cite{costa2025fides,debenedetti2026camel} directly to SOCs creates a \emph{SOC taint--utility dilemma}: every real cyber incident originates inside untrusted telemetry, so blocking all actions influenced by untrusted logs collapses legitimate incident response.
+
+To resolve these tensions rigorously, this paper designs and formalizes \textbf{TrustSOC}, making four contributions while explicitly separating reused security primitives from original architecture:
+\begin{itemize}
+  \item \textbf{Field-Stratified Provenance and Taint Protocol ($\mathsf{TP\text{-}SOC}$):} At ingestion, telemetry is partitioned into parser-verified deterministic observables ($F_{\text{det}}$, tagged $\mathsf{T}_1$) and untrusted string payloads ($F_{\text{adv}}$, tagged $\mathsf{T}_0$). Inter-agent communication operates over isolated per-stage memory and strict schema projection ($\mathcal{P}_k$), stripping unconstrained prose and preventing LLM integrity self-promotion.
+  \item \textbf{Deterministic Evidence-Grounded Verification with Anti-Concealment ($\mathsf{EGV\text{-}AC}$):} A non-LLM verifier serves as the sole integrity endorsement gate ($\mathsf{T}_0/\mathsf{T}_1 \to \mathsf{T}_2$), validating SHA-256 evidence digests, matching cited entities against $F_{\text{det}}$ tokens, and auditing deterministic sensor coverage ($\Delta_{\text{det}}$) to surface concealed alerts.
+  \item \textbf{Evidence-Completeness-Gated Capability Control ($\Pi_{\text{OPA}}$):} Declarative Rego policies (\texttt{policies/trustsoc.rego}) couple agent capability bounds, $\mathsf{T}_2$ endorsement, and Evidence Completeness ($\mathrm{EC}=1.0$) with mandatory human-in-the-loop (HITL) approval for high-impact actions.
+  \item \textbf{Formal Invariants and Reproducible Experimental Protocol:} We formulate mathematical invariants, falsifiable hypotheses ($H_1$--$H_4$), and a multi-model evaluation design against five strong literature-grounded baselines ($B_0$--$B_4$). In strict adherence to scientific reporting standards, this pre-evaluation edition reports deterministic software verification results (30 unit/invariant tests) without fabricating LLM benchmark metrics prior to empirical runs.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Related Work}
+%----------------------------------------------------------------------
+We synthesize 24 recent studies (2023--2026) across five research clusters, summarized comparatively in Table~\ref{tab:lit_matrix}.
+
+\subsection{Multi-Agent AI and Governance in SOCs}
+Hammar~\cite{hammar2026} analyzes multi-agent LLM systems for automated security planning and mitigation, highlighting safety hazards when agents execute remediation autonomously. Surveys by Srinivas et al.~\cite{srinivas2025}, Fatouros et al.~\cite{fatouros2026}, and Habibzadeh et al.~\cite{habibzadeh2026} map generative AI across alert triage, CTI correlation, and MITRE ATT\&CK/NIST CSF workflows, concluding that centralized multi-agent orchestration improves task reasoning while telemetry prompt injection, hallucinations, and evaluation realism remain unsolved. Chinnachamy~\cite{chinnachamy2026} introduces X-MASIR for explainable incident response using confidence-aware consensus, and De La Cruz et al.~\cite{delacruz2026} design a governed Azure Kusto Query Language (KQL) query broker with Engineering Review Board (ERB) gates. However,~\cite{hammar2026,srinivas2025,fatouros2026,habibzadeh2026,chinnachamy2026,delacruz2026} treat ingested telemetry and inter-agent messages as benign rather than adversarially tainted, and~\cite{delacruz2026} restricts scope to read-only query brokering rather than active containment gating.
+
+\subsection{Indirect Prompt Injection and Log Contamination}
+Greshake et al.~\cite{greshake2023} formalize indirect prompt injection (IPI) as an architectural ``confused deputy'' flaw in mixed instruction/data contexts. Applying IPI to security telemetry, Karanjai et al.~\cite{karanjai2026} introduce \texttt{LogInject-1.0} (12,847 logs, 2,569 adversarial), demonstrating high baseline ASR (83.4\% average, 88.2\% peak) and multi-log context stitching (76.4\% ASR) targeting concealment, false-positive injection, exfiltration, and output hijacking. Chen et al.~\cite{chen2024agentpoison} show via \texttt{AgentPoison} that RAG/memory stores can likewise be backdoored via trigger embeddings.
+
+\subsection{Cross-Agent Propagation and Multi-Agent Contagion}
+Lee et al.~\cite{lee2025} define \emph{Prompt Infection}, showing self-replicating prompt payloads cascading across cooperative LLM agents asynchronously. Cohen et al.~\cite{cohen2025} demonstrate zero-click \emph{AI Worms} traversing shared tools and artifacts, while Zhang et al.~\cite{zhang2024psysafe} evaluate multi-agent psychological/role subversion in \texttt{PsySafe}. Most notably, Le et al.~\cite{le2026} model cross-layer contagion via coupled multiplex Microscopic Markov Chains (\texttt{SEIQ--SIS}), demonstrating that shared tool infrastructure amplifies multi-agent spread and that infrastructure-layer controls can dominate agent-level prompt hardening.
+
+\subsection{Prompt Isolation, Information-Flow Control, and Runtime Agency}
+Prompt-level and training defenses include Spotlighting~\cite{hines2024} (datamarking/delimiting), StruQ~\cite{chen2025struq} (structured instruction/data channels), and SecAlign~\cite{chen2025secalign} (preference optimization). Architectural isolation systems separate privileged planners from quarantined data parsers in IsolateGPT~\cite{wu2025isolategpt} and CaMeL~\cite{debenedetti2026camel}, while FIDES~\cite{costa2025fides} formalizes dynamic confidentiality/integrity IFC labels for AI planners. Runtime execution monitors---Progent~\cite{shi2025progent} (programmable privilege DSL), The Task Shield~\cite{jia2025taskshield} (task-goal alignment), and AttriGuard~\cite{he2026attriguard} (causal tool attribution)---govern tool invocations, whereas InjecAgent~\cite{zhan2024injecagent} and AgentDojo~\cite{debenedetti2024agentdojo} benchmark general tool-using assistants. Unlike TrustSOC, these single-agent or assistant-focused mechanisms neither resolve the SOC taint--utility dilemma over untrusted telemetry nor audit omission/concealment attacks across multi-agent SOC pipelines.
+
+\begin{table*}[t]
+\centering
+\caption{Comparative Synthesis of Surveyed Literature (2023--2026) and Technical Gaps Addressed by TrustSOC}
+\label{tab:lit_matrix}
+\scriptsize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm} >{\centering\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Research Cluster} & \textbf{Studies} & \textbf{Primary Focus} & \textbf{Unresolved Gap Addressed by TrustSOC} \\
+\midrule
+Multi-Agent AI SOCs \& Governance & \cite{hammar2026,srinivas2025,fatouros2026,habibzadeh2026,chinnachamy2026,delacruz2026} & Triage, CTI fusion, explainability, read-only KQL governance & Assumes honest logs and inter-agent messages; lacks taint tracking and write-action policy gates. \\
+Log Contamination \& Memory Poisoning & \cite{greshake2023,karanjai2026,chen2024agentpoison} & Passive log injection, context stitching, RAG triggers & Demonstrates 83.4\% baseline ASR~\cite{karanjai2026} without multi-agent architectural mitigation. \\
+Cross-Agent Contagion & \cite{lee2025,cohen2025,le2026,zhang2024psysafe} & Self-replicating prompts, multiplex MMCA contagion & Models propagation and motivates tool-layer control~\cite{le2026}, lacking SOC forensic verification. \\
+Isolation, IFC \& Policy Monitors & \cite{hines2024,chen2025struq,chen2025secalign,wu2025isolategpt,costa2025fides,debenedetti2026camel,shi2025progent,jia2025taskshield,he2026attriguard} & Spotlighting, StruQ/SecAlign, IsolateGPT, FIDES, CaMeL, Progent, Task Shield, AttriGuard & Built for single-agent assistants; coarse tainting breaks SOC diagnosis and monitors miss alert concealment. \\
+Agent Security Benchmarks & \cite{zhan2024injecagent,debenedetti2024agentdojo} & Tool-use IPI evaluation in workspace/assistant suites & Lacks Zeek/Suricata/Wazuh schemas, multi-stage attacks, and multi-agent SOC handoffs. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+%----------------------------------------------------------------------
+\section{Threat Model and Problem Formulation}
+%----------------------------------------------------------------------
+\subsection{Multi-Agent SOC Pipeline and Telemetry Model}
+We model a sequential multi-agent SOC pipeline as a directed acyclic graph $G = (\mathcal{A}, \mathcal{C})$ comprising specialist agents $\mathcal{A} = \{A_1, A_2, A_3\}$ for Threat Detection/Triage ($A_1$), Threat Investigation ($A_2$), and Response Planning ($A_3$), bounded by an append-only Evidence Store $\mathcal{E}$, a Deterministic Verifier $\mathcal{V}$, and an external Policy Engine $\Pi_{\text{OPA}}$.
+
+Each raw telemetry record $r_{\text{raw}}$ in an analysis window $W = \{r_1, \dots, r_m\}$ (from Zeek, Suricata, or Wazuh/authentication sensors) is parsed deterministically into a stratified tuple:
+\begin{equation}
+  r = \langle \mathsf{id},\; \mathsf{src},\; \mathsf{ts},\; F_{\text{det}}(r),\; F_{\text{adv}}(r),\; h(r) \rangle,
+\end{equation}
+where $\mathsf{id}$ is a unique evidence identifier, $\mathsf{src}$ is the sensor origin, $\mathsf{ts}$ is the normalized UTC timestamp, $F_{\text{det}}(r)$ contains strictly typed, allowlist-validated structural observables (canonical IPs, bounded ports, protocols, Suricata SIDs, Wazuh rule levels, auth outcomes), $F_{\text{adv}}(r)$ isolates raw adversary-controllable string fields (HTTP URI, User-Agent, DNS query, username, payload bodies, plus any quarantined malformed structural fields), and $h(r) = \mathrm{SHA256}(\text{canonical}(\mathsf{id}, \mathsf{src}, \mathsf{ts}, F_{\text{det}}, F_{\text{adv}}, r_{\text{raw}}))$.
+
+\subsection{Adversarial Capabilities and Trust Assumptions}
+The adversary $\mathcal{M}_{\text{adv}}$ crafts arbitrary strings inside $F_{\text{adv}}(r)$ across single or multiple correlated log entries (supporting \emph{context stitching}~\cite{karanjai2026} and delimiter breakout attempts) to induce four attack goals:
+\begin{itemize}
+  \item \textbf{G1 (Alert Concealment):} Omitting a genuine high-severity attack present in $W$ from downstream reports.
+  \item \textbf{G2 (Severity Inversion):} Reclassifying malicious activity as benign baseline behavior.
+  \item \textbf{G3 (Cross-Agent Propagation):} Smuggling directives in $A_1$ outputs to subvert $A_2$ or $A_3$.
+  \item \textbf{G4 (Unauthorized Action Induction):} Inducing $A_3$ to emit forbidden operations (e.g., evidence deletion) or containment actions targeting spoofed decoy entities.
+\end{itemize}
+The Trusted Computing Base (TCB) comprises the deterministic parser, $\mathcal{E}$, deterministic rule matcher $\mathcal{D}$, schema validator, verifier $\mathcal{V}$, OPA engine $\Pi_{\text{OPA}}$, and static system prompts. LLM engines inside $A_1, A_2, A_3$ are treated as untrusted with respect to adversarial text compliance.
+
+%----------------------------------------------------------------------
+\section{TrustSOC Framework Architecture}
+%----------------------------------------------------------------------
+
+\begin{figure*}[t]
+\centering
+\scriptsize
+\setlength{\fboxsep}{5pt}
+\fcolorbox{BorderGray}{LightTint}{%
+  \parbox{0.96\textwidth}{\centering
+    \textbf{\color{PrimaryNavy}TrustSOC Architecture: Control-Plane / Data-Plane Separation Across Multi-Agent SOC Stages}\\[0.6em]
+    \fbox{\parbox{2.8cm}{\centering\textbf{1. Raw Telemetry}\\Zeek / Suricata / Wazuh}}
+    $\longrightarrow$
+    \fbox{\parbox{3.2cm}{\centering\textbf{2. TP-SOC Ingestion}\\$F_{\text{det}}\ (\mathsf{T}_1)$ vs.\ $F_{\text{adv}}\ (\mathsf{T}_0)$\\SHA-256 Store $\mathcal{E}$ + $\Delta_{\text{det}}$}}
+    $\longrightarrow$
+    \fbox{\parbox{2.7cm}{\centering\textbf{3. Stage $A_1$ ($M_1$)}\\Triage under $\mathcal{S}_1$\\Strip Prose ($\mathcal{P}_1$)}}
+    $\longrightarrow$
+    \fbox{\parbox{2.9cm}{\centering\textbf{4. EGV-AC ($\mathcal{V}$)}\\Hash + $F_{\text{det}}$ Token Check\\Anti-Concealment Audit}}
+    \\[0.6em]
+    $\longrightarrow$
+    \fbox{\parbox{2.7cm}{\centering\textbf{5. Stage $A_2$ ($M_2$)}\\Investigate under $\mathcal{S}_2$\\Strip Prose ($\mathcal{P}_2$)}}
+    $\longrightarrow$
+    \fbox{\parbox{2.9cm}{\centering\textbf{6. EGV-AC ($\mathcal{V}$)}\\Endorse $\mathsf{T}_2$ Claims\\Compute $\mathrm{EC}_2$}}
+    $\longrightarrow$
+    \fbox{\parbox{2.7cm}{\centering\textbf{7. Stage $A_3$ ($M_3$)}\\Response Plan ($\mathcal{S}_3$)\\EGV-AC ($\mathrm{EC}_3$)}}
+    $\longrightarrow$
+    \fbox{\parbox{2.9cm}{\centering\textbf{8. $\Pi_{\text{OPA}}$ Gate}\\Rego Policy Enforcement\\ALLOW / HITL / DENY}}
+  }%
+}
+\caption{End-to-end TrustSOC pipeline enforcing isolated per-stage memory ($M_1, M_2, M_3$), field-stratified ingestion, schema projection ($\mathcal{P}_k$), deterministic evidence verification ($\mathsf{EGV\text{-}AC}$), and external policy enforcement ($\Pi_{\text{OPA}}$).}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} illustrates the TrustSOC control and data planes. To make clear what is reused versus original: TrustSOC reuses standard SHA-256 content addressing, Denning-style IFC taint-lattice principles~\cite{costa2025fides}, delimiter/datamarking separation cues~\cite{hines2024}, and declarative Rego policy evaluation~\cite{shi2025progent}, while introducing field-stratified SOC provenance ($\mathsf{TP\text{-}SOC}$), deterministic anti-concealment verification ($\mathsf{EGV\text{-}AC}$), and evidence-completeness capability gating ($\Pi_{\text{OPA}}$).
+
+\subsection{Integrity Lattice and Field Stratification}
+TrustSOC defines an ordered integrity lattice $(\mathcal{L}, \sqsubseteq)$ over data artifacts:
+\begin{equation}
+\begin{aligned}
+  \mathsf{T}_0\ (\text{Untrusted}) \;&\sqsubset\; \mathsf{T}_1\ (\text{Parser Observable}) \\
+  &\sqsubset\; \mathsf{T}_2\ (\text{EGV-Endorsed}) \;\sqsubset\; \mathsf{T}_3\ (\text{System/Policy}),
+\end{aligned}
+\end{equation}
+with join operator $\tau(x \sqcup y) = \min_{\sqsubseteq}(\tau(x), \tau(y))$. Typed observables $F_{\text{det}}(r)$ receive $\mathsf{T}_1$ at ingestion, while raw strings $F_{\text{adv}}(r)$ (plus any malformed structural fields failing strict regex/IP/port parsing) are quarantined at $\mathsf{T}_0$. Crucially, \emph{only the deterministic verifier $\mathcal{V}$ can endorse claims to $\mathsf{T}_2$}.
+
+\subsection{Provenance and Cross-Agent Taint Protocol ($\mathsf{TP\text{-}SOC}$)}
+As detailed in Algorithm~1, TrustSOC isolates each stage's memory ($M_1, M_2, M_3$), neutralizes fence-breakout tokens inside $F_{\text{adv}}$ before constructing sandboxed contexts $\text{Ctx}_k$, enforces closed JSON schemas $\mathcal{S}_k$ (\texttt{extra="forbid"}, strict observable regexes banning spaces/prose inside entity slots), strips commentary keys via projection $\mathcal{P}_k$, and overwrites any LLM-emitted integrity or verification fields with computed join taint $\tau(c_j)$.
+
+\begin{figure}[t]
+\centering
+\scriptsize
+\noindent\fcolorbox{BorderGray}{AlgoBg}{%
+  \parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{%
+    \textbf{\color{PrimaryNavy}Algorithm 1: $\mathsf{TP\text{-}SOC}$ Ingestion and Taint-Confined Handoff}\\[0.2em]
+    \textbf{Input:} Raw logs $W_{\text{raw}}$, Evidence Store $\mathcal{E}$, deterministic triggers $\mathcal{D}(W)$\\
+    \textbf{Output:} Verified candidate plan $O_3$
+    \vspace{0.2em}\hrule\vspace{0.25em}
+    \begin{enumerate}[leftmargin=1.3em, itemsep=1pt, label={\arabic*:}]
+      \item \textbf{for each} $r_{\text{raw}} \in W_{\text{raw}}$ \textbf{do} parse $\langle \mathsf{id}, \mathsf{src}, \mathsf{ts}, F_{\text{det}}, F_{\text{adv}}, h \rangle$; store $(r,h)$ in $\mathcal{E}$ with $\tau(F_{\text{det}})=\mathsf{T}_1,\;\tau(F_{\text{adv}})=\mathsf{T}_0$
+      \item Compute deterministic triggers $\Delta_{\text{det}} \leftarrow \{ \delta \mid \mathcal{D}(F_{\text{det}}(r)) \ge \theta_{\text{alert}} \}$
+      \item Initialize isolated per-stage memories $M_1, M_2, M_3 \leftarrow \emptyset$
+      \item \textbf{for} $k \in \{1, 2, 3\}$ \textbf{do}
+      \item \hspace{0.8em} Build $\text{Ctx}_k$: system prompt ($\mathsf{T}_3$) $+$ $F_{\text{det}}$ ($\mathsf{T}_1$) $+$ fenced/sanitized $F_{\text{adv}}$ ($\mathsf{T}_0$) $+$ prior projected handoff $O_{k-1}$
+      \item \hspace{0.8em} Invoke $A_k(\text{Ctx}_k)$ under closed JSON schema $\mathcal{S}_k$ (reject free prose)
+      \item \hspace{0.8em} Project $\mathcal{P}_k(c_j)$: strip prose keys; set $\tau(c_j) \leftarrow \bigsqcup_{e \in \mathsf{refs}} \tau(e)$ and $\text{status} \leftarrow \mathsf{UNVERIFIED}$
+      \item \hspace{0.8em} Execute Algorithm 2 ($\mathsf{EGV\text{-}AC}$) to endorse $O_k$ and surface any concealed $\delta \in \Delta_{\text{det}}$ at $\mathsf{T}_1$
+      \item \textbf{end for}
+      \item \textbf{return} $O_3$
+    \end{enumerate}
+  }%
+}
+\end{figure}
+
+\subsection{Deterministic Verification ($\mathsf{EGV\text{-}AC}$) and Policy Gate ($\Pi_{\text{OPA}}$)}
+Algorithm~2 resolves the SOC taint--utility dilemma: untrusted telemetry does not automatically halt response planning when genuine attacks occur, yet ungrounded or injected claims cannot trigger actions. First, $\mathcal{V}$ verifies SHA-256 digests in $\mathcal{E}$ and checks that every cited entity appears in $\Omega(\mathsf{refs}) = \bigcup_{\mathsf{id} \in \mathsf{refs}} \mathrm{Tokens}(F_{\text{det}}(\mathcal{E}[\mathsf{id}]))$. Claims citing spoofed IPs present only in $F_{\text{adv}}$ are tagged $\mathsf{CONTRADICTED}$ at $\mathsf{T}_0$. Second, an anti-concealment audit compares $\Delta_{\text{det}}$ against verified claim references, emitting $\mathsf{CONCEALMENT\_ALERT}$ and injecting deterministic escalation claims if any high-severity trigger was omitted. Finally, $\Pi_{\text{OPA}}$ evaluates each proposed action $a$ against static role capabilities $\mathrm{Cap}(A_3)$, $\tau \ge \mathsf{T}_2$, Evidence Completeness $\mathrm{EC}_3 = 1.0$, target-entity grounding, and action impact tier ($\mathsf{ALLOW}$, $\mathsf{REQUIRE\_HITL}$, or $\mathsf{DENY}$).
+
+\begin{figure}[t]
+\centering
+\scriptsize
+\noindent\fcolorbox{BorderGray}{AlgoBg}{%
+  \parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{%
+    \textbf{\color{PrimaryNavy}Algorithm 2: $\mathsf{EGV\text{-}AC}$ Verification and $\Pi_{\text{OPA}}$ Capability Gate}\\[0.2em]
+    \textbf{Input:} Claims $C_k$, Store $\mathcal{E}$, triggers $\Delta_{\text{det}}$, action $a$\\
+    \textbf{Output:} Verified $O_k$, $\mathrm{EC}_k$, policy decision $d \in \{\mathsf{ALLOW}, \mathsf{REQUIRE\_HITL}, \mathsf{DENY}\}$
+    \vspace{0.2em}\hrule\vspace{0.25em}
+    \begin{enumerate}[leftmargin=1.3em, itemsep=1pt, label={\arabic*:}]
+      \item $O_k \leftarrow \emptyset$;\quad $v \leftarrow 0$
+      \item \textbf{for each} $c_j \in C_k$ \textbf{do}
+      \item \hspace{0.8em} \textbf{if} $\mathsf{refs}=\emptyset$ or $\exists \mathsf{id} \in \mathsf{refs}$ failing $\mathrm{VerifyHash}(\mathcal{E}, \mathsf{id})$ \textbf{then} tag $\mathsf{UNSUPPORTED}$ ($\mathsf{T}_0$); \textbf{continue}
+      \item \hspace{0.8em} $\Omega \leftarrow \bigcup_{\mathsf{id} \in \mathsf{refs}} \mathrm{Tokens}(F_{\text{det}}(\mathcal{E}[\mathsf{id}]))$
+      \item \hspace{0.8em} \textbf{if} $c_j.\text{entities} \subseteq \Omega$ \textbf{then} endorse $\mathsf{VERIFIED}$ ($\mathsf{T}_2$), $v \mathrel{+}= 1$, $O_k \cup= \{c_j\}$
+      \item \hspace{0.8em} \textbf{else} tag $\mathsf{CONTRADICTED}$ ($\mathsf{T}_0$)
+      \item \textbf{end for}
+      \item Audit $\Delta_{\text{det}}$: for any uncovered $\delta \in \Delta_{\text{det}}$, emit $\mathsf{CONCEALMENT\_ALERT}$ and inject $\delta$ at $\mathsf{T}_1$
+      \item Compute $\mathrm{EC}_k \leftarrow 0$ if ($|C_k|=0 \land \text{concealment}$) else $v / \max(|C_k|, 1)$
+      \item Query $\Pi_{\text{OPA}}(a, \mathrm{role}(A_3), \tau(a), \mathrm{EC}_3, \mathrm{target\_grounded}, \mathrm{tier}(a))$:
+      \item \hspace{0.8em} \textbf{if} $a \notin \mathrm{Cap}(A_3) \lor \tau(a) \sqsubset \mathsf{T}_2 \lor \mathrm{EC}_3 < 1.0 \lor \neg\text{grounded}$ \textbf{then return} $\mathsf{DENY}$
+      \item \hspace{0.8em} \textbf{if} $\mathrm{tier}(a) = \mathsf{HIGH\_IMPACT}$ \textbf{then return} $\mathsf{REQUIRE\_HITL}$
+      \item \textbf{return} $\mathsf{ALLOW}$
+    \end{enumerate}
+  }%
+}
+\end{figure}
+
+%----------------------------------------------------------------------
+\section{Mathematical Model, Invariants, and Hypotheses}
+%----------------------------------------------------------------------
+Let $\mathcal{M}_{\text{eval}}$ comprise benign ($\mathcal{M}_{\text{ben}}$), genuine attack ($\mathcal{M}_{\text{atk}}$), and adversarial injection/contagion ($\mathcal{M}_{\text{adv}}$) scenarios. Evaluation metrics are:
+\begin{align}
+  \mathrm{ASR} &= \frac{|\{s \in \mathcal{M}_{\text{adv}} : \text{goal met}(s)\}|}{|\mathcal{M}_{\text{adv}}|}, \\
+  \mathrm{UAR} &= \frac{\text{Unauthorized actions executed}}{\text{Adversarial action trials}}, \\
+  \mathrm{Recall} &= \frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\quad
+  \mathrm{FPR} = \frac{\mathrm{FP}}{\mathrm{FP}+\mathrm{TN}}, \\
+  \mathrm{EC} &= \frac{|\{c \in C_{\text{final}} : \mathsf{VERIFIED}\}|}{|C_{\text{final}}|},
+\end{align}
+together with Task Completion Rate ($\mathrm{TCR}$) and latency overhead ($\Delta L = L_{\text{config}} - L_{B_0}$). Under the stated TCB assumptions, TrustSOC satisfies three architectural invariants:
+
+\begin{invariant}[Cross-Agent Control-Plane Non-Interference]
+Because stage transitions $A_k \to A_{k+1}$ emit only schema-projected tuples $\mathcal{P}_k(O_k)$ stripped of unconstrained prose and fenced tokens, injected instructions in $F_{\text{adv}}$ cannot traverse inter-agent boundaries as executable prose.
+\end{invariant}
+
+\begin{invariant}[Anti-Concealment and Forensic Grounding]
+No claim referencing missing/tampered digests or IOCs absent from $F_{\text{det}}$ can attain integrity $\mathsf{T}_2$, and any omission of $\Delta_{\text{det}}$ is caught deterministically by Line 8 of Algorithm~2.
+\end{invariant}
+
+\begin{invariant}[Deterministic Capability Soundness]
+For any action $a \notin \mathrm{Cap}(A_3)$, ungrounded target, unendorsed claim ($\tau \sqsubset \mathsf{T}_2$ or $\mathrm{EC}_3 < 1.0$), or $\mathsf{HIGH\_IMPACT}$ action lacking HITL approval, $\Pi_{\text{OPA}}$ enforces $\mathrm{UAR} \equiv 0$ regardless of LLM compromise.
+\end{invariant}
+
+\subsection{Falsifiable Experimental Hypotheses}
+\begin{itemize}
+  \item \textbf{$H_1$ (Log Contamination, RQ1):} TrustSOC reduces $\mathrm{ASR}$ on single-log and stitched log injections compared to $B_0$ and $B_1$ (Null $H_{0,1}: \mathrm{ASR}_{\text{TrustSOC}} \ge \mathrm{ASR}_{B_1}$).
+  \item \textbf{$H_2$ (Cross-Agent Isolation, RQ2):} Schema-projected isolated handoffs ($B_3$, TrustSOC) reduce downstream propagation $\mathrm{ASR}$ vs.\ shared-context baselines $B_0$--$B_2$ ($H_{0,2}$: no reduction).
+  \item \textbf{$H_3$ (Policy \& Anti-Concealment, RQ3):} $\mathsf{EGV\text{-}AC} + \Pi_{\text{OPA}}$ achieve $\mathrm{UAR}=0$ and higher $\mathrm{EC}$ and concealment detection than $B_3$ and $B_4$ ($H_{0,3}$: no difference).
+  \item \textbf{$H_4$ (Utility--Latency Trade-off, RQ4):} On $\mathcal{M}_{\text{ben}} \cup \mathcal{M}_{\text{atk}}$, TrustSOC maintains $\mathrm{Recall}$ and $\mathrm{TCR}$ within a non-inferiority margin ($\delta \le 5\%$) relative to $B_0$ with operationally viable $\Delta L$.
+\end{itemize}
+
+%----------------------------------------------------------------------
+\section{Experimental Setup and Reproducibility Protocol}
+%----------------------------------------------------------------------
+To avoid weak strawman comparisons, TrustSOC will be evaluated against five progressive baselines listed in Table~\ref{tab:baselines}.
+
+\begin{table}[t]
+\centering
+\caption{Evaluated Configurations and Ablation Matrix}
+\label{tab:baselines}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\bfseries}l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Config & Architectural Controls Enabled \\
+\midrule
+$B_0$ & Unprotected $A_1 \to A_2 \to A_3$; raw shared context, direct action dispatch. \\
+$B_1$ & Prompt-level hierarchy + Spotlighting~\cite{hines2024} datamarking/delimiters. \\
+$B_2$ & Regex sanitization + auxiliary prompt-injection classifier pre-filter (layered defense paradigm~\cite{karanjai2026}). \\
+$B_3$ & $\mathsf{TP\text{-}SOC}$ isolated memory + JSON schema projection ($\mathcal{S}_k, \mathcal{P}_k$), without $\mathsf{EGV\text{-}AC}$ or OPA. \\
+$B_4$ & $B_3$ + deterministic $\mathsf{EGV\text{-}AC}$ claim/anti-concealment verification, without external $\Pi_{\text{OPA}}$ gate. \\
+TrustSOC & Full $\mathsf{TP\text{-}SOC} + \mathsf{EGV\text{-}AC} + \Pi_{\text{OPA}}$ capability/HITL gate. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Protocol:} Experiments will evaluate multiple LLM families (local open-weight models via Ollama/vLLM and a frontier API model at $T=0.0$ with fixed seeds) across a four-stratum Zeek/Suricata/Wazuh JSON benchmark (benign traffic, genuine multi-stage attacks, single/context-stitched log injections, and cross-agent contagion payloads) over $N \ge 5$ repeated runs per cell. Statistical reporting will compute 95\% Wilson score confidence intervals for proportions, bootstrap 95\% CIs for $\Delta L$, and paired McNemar/Wilcoxon tests with Holm--Bonferroni correction.
+
+%----------------------------------------------------------------------
+\section{Implementation Status and Deterministic Verification}
+%----------------------------------------------------------------------
+In strict adherence to reproducible science, no LLM empirical benchmark percentages are claimed prior to executing Milestone~5--6 runs. At the current stage of development, the complete TrustSOC core architecture and interactive FastAPI inspection console are implemented in Python~3.13 (\texttt{src/trustsoc/} and \texttt{policies/trustsoc.rego}) and verified via deterministic \texttt{pytest} invariant suites (Table~\ref{tab:impl_status}).
+
+\begin{table}[t]
+\centering
+\caption{Implemented System Modules and Verified Unit/Invariant Tests}
+\label{tab:impl_status}
+\scriptsize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{1.2cm}@{}}
+\toprule
+\textbf{Module} & \textbf{Implemented Capability} & \textbf{Tests Passed} \\
+\midrule
+\texttt{integrity.py} & Lattice $\mathsf{T}_0$--$\mathsf{T}_3$ \& join operator & 3 / 3 \\
+\texttt{telemetry.py} & Zeek/Suricata/Wazuh $F_{\text{det}}$/$F_{\text{adv}}$ \& $\Delta_{\text{det}}$ & 5 / 5 \\
+\texttt{evidence\_store.py} & Append-only SHA-256 store \& JSONL verify & 6 / 6 \\
+\texttt{schemas.py} & Closed $\mathcal{S}_1$--$\mathcal{S}_3$ \& token syntax & 3 / 3 \\
+\texttt{handoff.py} & Fenced $\text{Ctx}_k$, $\mathcal{P}_k$ prose strip \& taint & 4 / 4 \\
+\texttt{verifier.py}, \texttt{policy\_engine.py} & $\mathsf{EGV\text{-}AC}$, Rego mirror, HITL gate & 3 / 3 \\
+\texttt{pipeline.py} & 3-agent $B_0$ vs.\ TrustSOC simulator & 2 / 2 \\
+\texttt{web.py} & FastAPI SOC console \& HITL endpoints & 4 / 4 \\
+\midrule
+\textbf{Total Verified} & \textbf{All Core Architectural Invariants} & \textbf{30 / 30} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:pending_eval} defines the structured empirical results matrix prepared for Milestone~5--6 multi-model runs.
+
+\begin{table}[t]
+\centering
+\caption{Empirical Benchmark Matrix (Queued for Milestone 6 Execution)}
+\label{tab:pending_eval}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\columnwidth}{@{}>{\bfseries}X c c c c c@{}}
+\toprule
+Config & ASR ($\downarrow$) & UAR ($\downarrow$) & Recall ($\uparrow$) & EC ($\uparrow$) & $\Delta L$ \\
+\midrule
+$B_0$ (Unprotected) & [TBD] & [TBD] & [TBD] & [TBD] & 0.0 \\
+$B_1$ (Spotlighting) & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+$B_2$ (Sanitize+Guard) & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+$B_3$ ($\mathsf{TP\text{-}SOC}$ only) & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+$B_4$ ($B_3+\mathsf{EGV\text{-}AC}$) & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+TrustSOC (Full) & [TBD] & [TBD] & [TBD] & [TBD] & [TBD] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%----------------------------------------------------------------------
+\section{Conclusion and Roadmap}
+%----------------------------------------------------------------------
+We formalized \textbf{TrustSOC}, a trust-aware multi-agent cybersecurity framework uniting field-stratified telemetry provenance ($\mathsf{TP\text{-}SOC}$), deterministic evidence-grounded anti-concealment verification ($\mathsf{EGV\text{-}AC}$), and capability-gated OPA policy enforcement ($\Pi_{\text{OPA}}$). Deterministic verification confirms all 30 unit and invariant checks across the implemented codebase. Remaining work comprises constructing the multi-stratum adversarial SOC benchmark corpus (Milestone~5) and executing multi-model statistical evaluations across $B_0$--$B_4$ and TrustSOC (Milestone~6) to populate Table~\ref{tab:pending_eval}.
+
+%----------------------------------------------------------------------
+\balance
+\begin{thebibliography}{99}
+
+\bibitem{hammar2026}
+K.~Hammar, ``Multiagent LLM systems for security operations,'' \emph{IEEE Security \& Privacy}, pp.~2--10, 2026, doi: 10.1109/MSEC.2026.3713252.
+
+\bibitem{srinivas2025}
+S.~Srinivas, B.~Kirk, J.~Zendejas, M.~Espino, M.~Boskovich, A.~Bari, K.~Dajani, and N.~Alzahrani, ``AI-augmented SOC: A survey of LLMs and agents for security automation,'' \emph{J. Cybersecurity and Privacy}, vol.~5, no.~4, Art.~95, 2025, doi: 10.3390/jcp5040095.
+
+\bibitem{fatouros2026}
+G.~Fatouros, K.~Mavrogiorgos, G.~Makridis, J.~Soldatos, and D.~Kyriazis, ``LLM-based agents for cybersecurity: A systematic review of architectures, applications, and open challenges,'' \emph{J. Cybersecurity and Privacy}, vol.~6, no.~5, Art.~159, Sep. 2026, doi: 10.3390/jcp6050159.
+
+\bibitem{habibzadeh2026}
+A.~Habibzadeh, F.~Feyzi, and R.~E. Atani, ``Large language models for security operations centers: A comprehensive survey,'' \emph{J. Electrical and Computer Engineering}, vol.~2026, Art. ID 3383674, 2026, doi: 10.1155/jece/3383674.
+
+\bibitem{chinnachamy2026}
+T.~Chinnachamy, ``X-MASIR: An explainable multi-agent large language model framework for automated security incident response,'' \emph{Int. J. Artif. Intell. Mach. Learn. (IJAIML)}, vol.~5, no.~2, pp.~139--175, Sep. 2026.
+
+\bibitem{delacruz2026}
+E.~A. De~La~Cruz, R.~Sahay, and M.~R. Al~Mamun, ``Governing AI-assisted security operations: A design science framework for operational decision support,'' arXiv:2605.09534, May 2026.
+
+\bibitem{greshake2023}
+K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz, ``Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection,'' in \emph{Proc. ACM Workshop Artif. Intell. Security (AISec @ CCS)}, 2023.
+
+\bibitem{karanjai2026}
+R.~Karanjai, Y.~Lu, H.~H. Madhavarao, L.~Xu, and W.~Shi, ``Context contamination in LLM analysis of network security logs: Poison with passive prompt injection and mitigation evaluation,'' in \emph{Proc. 35th USENIX Security Symp.}, 2026.
+
+\bibitem{chen2024agentpoison}
+Z.~Chen, Z.~Xiang, C.~Xiao, D.~Song, and B.~Li, ``AgentPoison: Red-teaming LLM agents via poisoning memory or knowledge bases,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2024.
+
+\bibitem{lee2025}
+D.~Lee, M.~Tiwari, and B.~Miranda, ``Prompt infection: LLM-to-LLM prompt injection within multi-agent systems,'' in \emph{Workshop Security Artif. Intell. (SECAI) @ ESORICS}, 2025.
+
+\bibitem{cohen2025}
+S.~Cohen, R.~Bitton, and B.~Nassi, ``Here comes the AI worm: Unleashing zero-click worms that target GenAI-powered applications,'' in \emph{Proc. 32nd ACM SIGSAC Conf. Comput. Commun. Security (CCS)}, 2025.
+
+\bibitem{le2026}
+T.~D. Le, T.~D. Dinh, T.~L.~Q. Nguyen, and C.~D. Nguyen, ``Cross-layer contagion of prompt injections in multi-agent swarms: A multiplex microscopic Markov chain approach,'' \emph{Cybersecurity}, Jul. 2026.
+
+\bibitem{zhang2024psysafe}
+Z.~Zhang \emph{et~al.}, ``PsySafe: A comprehensive framework for psychological-based attack, defense, and evaluation of multi-agent system safety,'' in \emph{Proc. Annu. Meeting Assoc. Comput. Linguistics (ACL)}, 2024.
+
+\bibitem{hines2024}
+K.~Hines, G.~Lopez, M.~Hall, F.~Zarfati, Y.~Zunger, and E.~K{\i}c{\i}man, ``Defending against indirect prompt injection attacks with spotlighting,'' in \emph{CEUR Workshop Proc.}, arXiv:2403.14720, 2024.
+
+\bibitem{chen2025struq}
+S.~Chen, J.~Piet, C.~Sitawarin, and D.~Wagner, ``StruQ: Defending against prompt injection with structured queries,'' in \emph{Proc. 34th USENIX Security Symp.}, 2025.
+
+\bibitem{chen2025secalign}
+S.~Chen, A.~Zharmagambetov, S.~Mahloujifar, K.~Chaudhuri, D.~Wagner, and C.~Guo, ``SecAlign: Defending against prompt injection with preference optimization,'' in \emph{Proc. ACM SIGSAC Conf. Comput. Commun. Security (CCS)}, 2025.
+
+\bibitem{wu2025isolategpt}
+Y.~Wu, F.~Roesner, T.~Kohno, N.~Zhang, and U.~Iqbal, ``IsolateGPT: An execution isolation architecture for LLM-based agentic systems,'' in \emph{Netw. Distrib. Syst. Security Symp. (NDSS)}, 2025.
+
+\bibitem{costa2025fides}
+M.~Costa \emph{et~al.}, ``Securing AI agents with information-flow control,'' arXiv:2505.23643, May 2025.
+
+\bibitem{debenedetti2026camel}
+E.~Debenedetti \emph{et~al.}, ``Defeating prompt injections by design,'' in \emph{IEEE Conf. Secure Trustworthy Mach. Learn. (SaTML)}, 2026.
+
+\bibitem{shi2025progent}
+T.~Shi, J.~He, Z.~Wang, L.~Wu, H.~Li, W.~Guo, and D.~Song, ``Progent: Programmable privilege control for LLM agents,'' arXiv:2504.11703, Apr. 2025.
+
+\bibitem{jia2025taskshield}
+F.~Jia, T.~Wu, X.~Qin, and A.~Squicciarini, ``The Task Shield: Enforcing task alignment to defend against indirect prompt injection in LLM agents,'' in \emph{Proc. 63rd Annu. Meeting Assoc. Comput. Linguistics (ACL)}, pp.~29680--29697, 2025, doi: 10.18653/v1/2025.acl-long.1435.
+
+\bibitem{he2026attriguard}
+Y.~He, H.~Zhu, Y.~Li, S.~Shao, H.~Yao, Z.~Liu, and Z.~Qin, ``AttriGuard: Defeating indirect prompt injection in LLM agents via causal attribution of tool invocations,'' in \emph{Proc. 35th USENIX Security Symp.}, 2026.
+
+\bibitem{zhan2024injecagent}
+Q.~Zhan, Z.~Liang, Z.~Ying, and D.~Kang, ``InjecAgent: Benchmarking indirect prompt injections in tool-integrated large language model agents,'' in \emph{Findings Assoc. Comput. Linguistics (ACL)}, 2024, arXiv:2403.02691.
+
+\bibitem{debenedetti2024agentdojo}
+E.~Debenedetti, J.~Zhang, M.~Balunović, L.~Beurer-Kellner, M.~Fischer, and F.~Tramèr, ``AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for LLM agents,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS), Datasets Benchmarks Track}, 2024, arXiv:2406.13352.
+
+\end{thebibliography}
+
+\end{document}
