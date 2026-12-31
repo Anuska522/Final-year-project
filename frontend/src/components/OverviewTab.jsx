@@ -1,15 +1,182 @@
 import React, { useState } from "react";
 import { CheckCircle2, HeartHandshake, ShieldAlert, Sparkles } from "lucide-react";
-import { CartoonDefenseComic } from "./CartoonsAndReacts.jsx";
+import { CartoonDefenseComic, KAWAII_ART } from "./CartoonsAndReacts.jsx";
 import { SecurityAuraPanel } from "./InteractiveWidgets.jsx";
+import { CategoryKawaiiIcon } from "./Ornaments.jsx";
 import { NetworkAttackMap, TimeTravelStepper } from "./WorkbenchPlaySuite.jsx";
 
 const CFG_ORDER = ["B0", "B1", "B2", "B3", "B4", "TrustSOC"];
 
-export function OverviewTab({ data }) {
+const FEATURED_GUARDIANS = [
+  {
+    id: "pi-opa",
+    title: "Pi_OPA Guardian Trio",
+    metric: "UAR = 0.00",
+    rating: "5 ★",
+    art: KAWAII_ART.mascotTrio,
+    tab: "policy",
+    cta: "Inspect Gate ♥",
+    toast: "Policy Gate Pi_OPA opened! 💖",
+  },
+  {
+    id: "merkle-orb",
+    title: "Merkle Starry Vault",
+    metric: "SHA-256 Chain",
+    rating: "5 ★",
+    art: KAWAII_ART.starryOrb,
+    tab: "evidence",
+    cta: "Tamper Lab ♥",
+    toast: "Merkle Ledger Vault ready! ✨",
+  },
+  {
+    id: "fairy-prover",
+    title: "Formal Fairy Prover",
+    metric: "2,402 States",
+    rating: "5 ★",
+    art: KAWAII_ART.fairyWand,
+    tab: "formal",
+    cta: "Run Prover ♥",
+    toast: "2,402 formal policy states verified! 👑",
+  },
+  {
+    id: "tp-soc-bear",
+    title: "TP-SOC Cozy Defense",
+    metric: "T0/T1/T2 Split",
+    rating: "5 ★",
+    art: KAWAII_ART.heroGirl,
+    tab: "dag",
+    cta: "Inspect DAG ♥",
+    toast: "Provenance Taint DAG ready! 🎀",
+  },
+];
+
+const CATEGORY_TILES = [
+  { id: "warroom", label: "WAR ROOM", kind: "plush" },
+  { id: "formal", label: "PROVER & SPECS", kind: "stationery" },
+  { id: "evidence", label: "MERKLE LEDGER", kind: "console" },
+  { id: "backend", label: "API & POLICY", kind: "accessories" },
+];
+
+export function OverviewTab({
+  data,
+  isRunning = false,
+  onRunAudit,
+  onSelectTab,
+  onTriggerReact,
+  onCelebrate,
+}) {
   const [showRawB0, setShowRawB0] = useState(false);
 
-  if (!data) return null;
+  const heroAndStorefront = (
+    <>
+      {/* Dreamy Pastel Hero Card */}
+      <section className="hero-kawaii-banner">
+        <div className="hero-kawaii-copy">
+          <div className="hero-kawaii-eyebrow">
+            <Sparkles size={13} />
+            Zero-Trust Multi-Agent Cyber Defense
+          </div>
+          <h2 className="hero-kawaii-title">TrustSOC Suite: Magic &amp; Defense!</h2>
+          <p className="hero-kawaii-sub">
+            Dreamy pastel isolation, non-interference DAGs &amp; mathematically proven policy gates are live!
+          </p>
+          <div className="hero-kawaii-actions">
+            <button
+              type="button"
+              className="hero-cta-lavender"
+              disabled={isRunning}
+              onClick={() => {
+                onTriggerReact?.("✨");
+                onRunAudit?.();
+              }}
+            >
+              {isRunning ? "Running Audit..." : "Run Live Audit ✨"}
+            </button>
+            <button
+              type="button"
+              className="hero-cta-pink"
+              onClick={() => {
+                onTriggerReact?.("💖");
+                onSelectTab?.("warroom");
+              }}
+            >
+              Enter War Room 💖
+            </button>
+          </div>
+        </div>
+
+        <div className="hero-art-stage">
+          <img
+            src={KAWAII_ART.heroGirl}
+            alt="Pink-haired anime girl hugging her teddy bear and kitty guardian"
+            className="hero-art-img"
+          />
+          <span className="hero-float-badge">
+            {data
+              ? data.trustsoc.attack_succeeded
+                ? "Audit Alert"
+                : "UAR = 0 ✨ Safe!"
+              : "Crystal Shield Ready"}
+          </span>
+        </div>
+      </section>
+
+      {/* 4-Column Featured Guardians Grid (Reference: Featured Goodies) */}
+      <section className="featured-goodies-section">
+        <div className="featured-section-head">
+          <h3 className="featured-section-title">Featured Defense Guardians</h3>
+          <span className="tag tag-info">✨ Click any guardian to inspect</span>
+        </div>
+        <div className="featured-goodies-grid">
+          {FEATURED_GUARDIANS.map((item) => (
+            <article className="featured-card" key={item.id}>
+              <div className="featured-thumb-wrap">
+                <img src={item.art} alt={item.title} className="featured-thumb" />
+              </div>
+              <div className="featured-card-title">{item.title}</div>
+              <div className="featured-meta-row">
+                <span className="featured-metric-tag">{item.metric}</span>
+                <span className="featured-stars">{item.rating}</span>
+              </div>
+              <button
+                type="button"
+                className="featured-cta"
+                onClick={() => {
+                  onTriggerReact?.("💖");
+                  onCelebrate?.(item.toast);
+                  onSelectTab?.(item.tab);
+                }}
+              >
+                {item.cta}
+              </button>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 4-Column Illustrated Category Tiles */}
+      <section className="category-kawaii-grid">
+        {CATEGORY_TILES.map((cat) => (
+          <button
+            type="button"
+            className="category-tile"
+            key={cat.id}
+            onClick={() => {
+              onTriggerReact?.("🎀");
+              onSelectTab?.(cat.id);
+            }}
+          >
+            <CategoryKawaiiIcon kind={cat.kind} />
+            <span className="category-tile-label">{cat.label}</span>
+          </button>
+        ))}
+      </section>
+    </>
+  );
+
+  if (!data) {
+    return <div className="tab-stack">{heroAndStorefront}</div>;
+  }
   const b0 = data.baseline_b0;
   const ts = data.trustsoc;
   const dag = data.provenance_dag;
@@ -18,6 +185,7 @@ export function OverviewTab({ data }) {
 
   return (
     <div className="tab-stack">
+      {heroAndStorefront}
       <CartoonDefenseComic data={data} />
       <TimeTravelStepper data={data} />
       <NetworkAttackMap data={data} />

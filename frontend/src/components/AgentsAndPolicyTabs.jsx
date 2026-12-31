@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Cpu, Lock, ShieldCheck, Sliders } from "lucide-react";
 import { api } from "../api.js";
-import { AgentCharacterMini } from "./CartoonsAndReacts.jsx";
+import { AgentCharacterMini, SectionMascotPeek } from "./CartoonsAndReacts.jsx";
 
 export function AgentsTab({ data }) {
   if (!data) return null;
@@ -158,6 +158,11 @@ export function PolicyHitlTab({ data, regoSource, onHitlResolved }) {
 
   return (
     <div className="tab-stack">
+      <SectionMascotPeek
+        mascot="bunny"
+        title="Cloud Bunny Policy Gate (Pi_OPA)"
+        caption="Every destructive or sensitive capability stays crystal-locked unless backed by grounded T2 telemetry & HITL sign-off."
+      />
       {policyError && <div className="notice notice-err">{policyError}</div>}
       <div className="panel">
         <div className="panel-head">

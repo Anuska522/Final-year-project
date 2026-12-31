@@ -97,7 +97,7 @@ def test_attractive_backend_routes_streaming_and_react_bundle() -> None:
 
         docs = tc.get("/docs")
         assert docs.status_code == 200
-        assert "#e64980" in docs.text
+        assert "#b197fc" in docs.text
 
         arch = tc.get("/api/system/architecture")
         assert arch.status_code == 200

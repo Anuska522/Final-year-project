@@ -13,6 +13,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { api } from "../api.js";
+import { KAWAII_ART, SectionMascotPeek } from "./CartoonsAndReacts.jsx";
 
 /* 1. Interactive SVG Network Topology & Live Packet Attack Map */
 export function NetworkAttackMap({ data }) {
@@ -563,6 +564,12 @@ export function WarRoomTab({ rawLogsText, onUpdateAndRun, onCelebrate }) {
 
   return (
     <div className="tab-stack">
+      <SectionMascotPeek
+        mascot="teddy"
+        artSrc={KAWAII_ART.mascotTrio}
+        title="War Room Plushie Arena"
+        caption="Test real adversarial injection bosses & watch Bunny + Teddy Guardians seal every route!"
+      />
       <div className="panel">
         <div className="panel-head">
           <span>

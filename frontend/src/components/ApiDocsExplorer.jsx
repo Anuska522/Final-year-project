@@ -10,7 +10,13 @@ import {
   Zap,
 } from "lucide-react";
 import { KawaiiCyberKitty, LiveReactionBar, ReactionFountain } from "./CartoonsAndReacts.jsx";
-import { FloatingPetals, RibbonBow, SparkleBurst, ToastStack } from "./Ornaments.jsx";
+import {
+  DreamyMoonLogo,
+  FloatingPetals,
+  MarginDoodleStickers,
+  SparkleBurst,
+  ToastStack,
+} from "./Ornaments.jsx";
 
 function buildDefaultBody(path, method, spec) {
   if (method !== "post") return "";
@@ -253,31 +259,36 @@ export function ApiDocsExplorer({ onNavigateHome }) {
       <ReactionFountain bursts={reactionBursts} />
       <ToastStack toasts={toasts} />
       <div className="app-shell">
+        <MarginDoodleStickers />
         <header className="topbar">
-          <div className="brand">
-            <div className="brand-crest" onClick={() => setBurstKey((k) => k + 1)}>
-              <RibbonBow size={24} />
-            </div>
+          <div
+            className="brand-group"
+            onClick={() => setBurstKey((k) => k + 1)}
+            style={{ cursor: "pointer" }}
+          >
+            <DreamyMoonLogo size={44} />
             <div>
-              <span className="brand-title" style={{ fontStyle: "italic" }}>
-                TrustSOC API Studio
-              </span>
-              <span className="brand-sub" style={{ fontStyle: "italic" }}>
-                &#10023; Interactive Rose OpenAPI Explorer
-              </span>
+              <h1 className="brand-title">TrustSOC API Studio</h1>
+              <p className="brand-subtitle">Interactive Kawaii OpenAPI Explorer</p>
             </div>
           </div>
 
-          <div className="topbar-meta">
-            <span className="charm-pill">v{spec?.info?.version || "0.4.0"}</span>
-            <span className="charm-pill tag-ok">OAS {spec?.openapi || "3.1"}</span>
-            <a className="charm-pill charm-link" href="/swagger-raw" target="_blank" rel="noreferrer">
+          <div className="pill-nav-center">
+            <div className="pill-nav-list">
+              <span className="pill-nav-item active">OPENAPI STUDIO</span>
+              <span className="pill-nav-item">v{spec?.info?.version || "0.4.0"}</span>
+              <span className="pill-nav-item">OAS {spec?.openapi || "3.1"}</span>
+            </div>
+          </div>
+
+          <div className="pill-icon-group">
+            <a className="btn btn-ghost" href="/swagger-raw" target="_blank" rel="noreferrer">
               <ExternalLink size={13} />
               Raw Swagger
             </a>
             <button
               className="btn btn-primary"
-              style={{ padding: "7px 15px" }}
+              style={{ padding: "8px 16px" }}
               onClick={onNavigateHome}
             >
               <ArrowLeft size={14} />
@@ -286,7 +297,7 @@ export function ApiDocsExplorer({ onNavigateHome }) {
           </div>
         </header>
 
-        <div className="content-scroll" style={{ maxWidth: 1220, width: "100%", margin: "0 auto" }}>
+        <div className="content-scroll" style={{ maxWidth: 1240, width: "100%", margin: "0 auto", padding: "20px 30px" }}>
           <div className="tab-stack">
             {/* Hero Cartoon & Description Card */}
             <div className="cartoon-stage">
@@ -441,6 +452,27 @@ export function ApiDocsExplorer({ onNavigateHome }) {
             ))}
           </div>
         </div>
+
+        <footer className="kawaii-footer">
+          <div className="footer-col">
+            <h4>TrustSOC OpenAPI Studio</h4>
+            <div className="footer-links-list">
+              Explore live endpoints, inspect JSON schemas, and run zero-trust audits interactively.
+            </div>
+          </div>
+          <div className="footer-col">
+            <button type="button" className="btn btn-primary" onClick={onNavigateHome}>
+              <ArrowLeft size={14} />
+              Return to Kawaii Workbench
+            </button>
+          </div>
+          <div className="footer-col">
+            <h4>Links</h4>
+            <div className="footer-links-list">
+              © 2026 TrustSOC · Dreamy Kawaii Defense Atelier
+            </div>
+          </div>
+        </footer>
       </div>
     </>
   );

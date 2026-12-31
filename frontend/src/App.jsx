@@ -1,27 +1,40 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Award,
+  Bell,
   Binary,
+  BookOpen,
   Cpu,
   FileCode2,
   GitBranch,
+  Github,
   Heart,
   Lock,
-  Palette,
+  Search,
   Server,
+  ShieldCheck,
   Sparkles,
   Swords,
-  Type,
   Wand2,
 } from "lucide-react";
 import { api } from "./api.js";
 import { AgentsTab, PolicyHitlTab } from "./components/AgentsAndPolicyTabs.jsx";
 import { ApiDocsExplorer } from "./components/ApiDocsExplorer.jsx";
 import { BackendStudioTab } from "./components/BackendStudioTab.jsx";
-import { LiveMascotStage, ReactionFountain } from "./components/CartoonsAndReacts.jsx";
+import {
+  DreamyLoadingBanner,
+  LiveMascotStage,
+  ReactionFountain,
+} from "./components/CartoonsAndReacts.jsx";
 import { AttackPlaygroundTab } from "./components/InteractiveWidgets.jsx";
 import { FormalBenchTab, MerkleLedgerTab } from "./components/LedgerAndProverTabs.jsx";
-import { FloatingPetals, RibbonBow, SparkleBurst, ToastStack } from "./components/Ornaments.jsx";
+import {
+  DreamyMoonLogo,
+  FloatingPetals,
+  MarginDoodleStickers,
+  SparkleBurst,
+  ToastStack,
+} from "./components/Ornaments.jsx";
 import { OverviewTab } from "./components/OverviewTab.jsx";
 import { ProvenanceDagTab } from "./components/ProvenanceDagTab.jsx";
 import { RawContextTab } from "./components/RawContextTab.jsx";
@@ -72,6 +85,27 @@ export default function App() {
   const [burstKey, setBurstKey] = useState(0);
   const [toasts, setToasts] = useState([]);
   const [reactionBursts, setReactionBursts] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [favoriteCount, setFavoriteCount] = useState(12);
+  const [probeText, setProbeText] = useState("");
+  const [probeResult, setProbeResult] = useState(null);
+  const [probing, setProbing] = useState(false);
+
+  const filteredScenarios = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return scenarios;
+    const entries = Object.entries(scenarios).filter(
+      ([id, sc]) =>
+        id.toLowerCase().includes(q) ||
+        sc.title?.toLowerCase().includes(q) ||
+        sc.description?.toLowerCase().includes(q)
+    );
+    return entries.length ? Object.fromEntries(entries) : scenarios;
+  }, [scenarios, searchQuery]);
+
+  const pendingHitlCount = runData?.trustsoc?.hitl_queue
+    ? runData.trustsoc.hitl_queue.filter((h) => h.status === "pending").length
+    : 0;
 
   function triggerReaction(emoji) {
     const batch = Array.from({ length: 4 }, (_, i) => ({
@@ -223,7 +257,68 @@ export default function App() {
     );
   }
 
+  function openDocsView() {
+    window.history.pushState({}, "", "/docs");
+    setIsDocsRoute(true);
+  }
+
+  function handleSearchSubmit(e) {
+    e.preventDefault();
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return;
+    if (q.includes("doc") || q.includes("openapi") || q.includes("swagger")) {
+      openDocsView();
+      return;
+    }
+    const matchedTab = TABS.find(
+      (t) => t.id.toLowerCase().includes(q) || t.label.toLowerCase().includes(q)
+    );
+    if (matchedTab) {
+      setActiveTab(matchedTab.id);
+      pushToast(`Jumped to ${matchedTab.label} ✨`);
+      return;
+    }
+    const matchedScenarioId = Object.keys(filteredScenarios)[0];
+    if (matchedScenarioId) {
+      handleSelectScenario(matchedScenarioId);
+      pushToast(`Loaded ${filteredScenarios[matchedScenarioId].title} 💖`);
+    }
+  }
+
+  async function handleFooterProbe(e) {
+    e.preventDefault();
+    const text = probeText.trim();
+    if (!text || probing) return;
+    setProbing(true);
+    try {
+      const res = await api.scoreGuardText(text);
+      const prob = typeof res.injection_probability === "number" ? res.injection_probability : 0;
+      const suspicious = Boolean(
+        res.flagged_by_classifier || (res.matched_regex_patterns && res.matched_regex_patterns.length > 0)
+      );
+      setProbeResult({ score: prob, is_suspicious: suspicious, raw: res });
+      pushToast(
+        suspicious
+          ? `Blocked! Injection score ${(prob * 100).toFixed(0)}% 🛡️`
+          : `Clean! Risk score ${(prob * 100).toFixed(0)}% 🌸`
+      );
+      triggerReaction(suspicious ? "🛡️" : "🌸");
+    } catch (err) {
+      pushToast(`Scan error: ${err.message}`);
+    } finally {
+      setProbing(false);
+    }
+  }
+
   const activeScenario = activeId ? scenarios[activeId] : null;
+  const headerNavItems = [
+    { id: "overview", label: "HOME" },
+    { id: "warroom", label: "WAR ROOM" },
+    { id: "playground", label: "PLAYGROUND" },
+    { id: "policy", label: "POLICY" },
+    { id: "formal", label: "PROVER" },
+    { id: "docs", label: "API DOCS" },
+  ];
 
   return (
     <>
@@ -232,75 +327,93 @@ export default function App() {
       <ReactionFountain bursts={reactionBursts} />
       <ToastStack toasts={toasts} />
       <div className="app-shell">
+        <MarginDoodleStickers />
         <header className="topbar">
-          <div className="brand">
-            <div className="brand-crest" onClick={() => celebrate("Rose Atelier Security Ready!")} title="Sparkle!">
-              <Heart size={18} color="#ffffff" fill="#ffe0ed" />
-            </div>
+          <div className="brand-group" onClick={() => celebrate("Dreamy TrustSOC Atelier ✨")} style={{ cursor: "pointer" }}>
+            <DreamyMoonLogo size={46} />
             <div>
-              <span className="brand-title">TrustSOC</span>
-              <span className="brand-sub">&#10023; Princess Cyber Atelier</span>
+              <h1 className="brand-title">TrustSOC Atelier</h1>
+              <p className="brand-subtitle">Dreamy Kawaii Defense Studio</p>
             </div>
           </div>
 
-          <div className="topbar-meta">
-            <label className="charm-pill" title="Pink Aesthetic Mood">
-              <Palette size={12} color="#c92a63" />
-              <select
-                value={themeMood}
-                onChange={(e) => {
-                  setThemeMood(e.target.value);
-                  pushToast(`Theme: ${e.target.value}`);
-                }}
-                style={{ border: "none", padding: "0 4px", background: "transparent" }}
-              >
-                <option value="sakura">Sakura Milk</option>
-                <option value="velvet">Strawberry Velvet</option>
-                <option value="lavender">Lavender Rose</option>
-              </select>
-            </label>
+          <div className="pill-nav-center">
+            <nav className="pill-nav-list" aria-label="Primary Sections">
+              {headerNavItems.map((item) => {
+                const isActive = item.id !== "docs" && activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`pill-nav-item ${isActive ? "active" : ""}`}
+                    onClick={() => {
+                      if (item.id === "docs") {
+                        openDocsView();
+                      } else {
+                        setActiveTab(item.id);
+                      }
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
 
-            <label className="charm-pill" title="Girly Cursive Font Style">
-              <Type size={12} color="#c92a63" />
-              <select
-                value={fontStyle}
-                onChange={(e) => {
-                  setFontStyle(e.target.value);
-                  pushToast(`Font: ${e.target.value}`);
-                }}
-                style={{ border: "none", padding: "0 4px", background: "transparent" }}
-              >
-                <option value="editorial">Playfair Italic + Nunito</option>
-                <option value="kawaii">Fredoka Kawaii + Nunito</option>
-                <option value="chic">Lora Italic + Poppins</option>
-              </select>
-            </label>
+            <form className="kawaii-search-pill" onSubmit={handleSearchSubmit}>
+              <Search size={14} color="#8b6fe0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search scenarios, guardians, or endpoints..."
+                aria-label="Search scenarios or tabs"
+              />
+            </form>
+          </div>
 
-            <span className="charm-pill">
-              <span className="pulse-dot" />
-              {policyInfo.engine_mode}
-            </span>
-            <span className="charm-pill">
-              merkle: {runData ? `${runData.trustsoc.merkle_root.slice(0, 10)}...` : "-"}
-            </span>
-            <a
-              className="charm-pill charm-link"
-              href="/docs"
-              onClick={(e) => {
-                e.preventDefault();
-                window.history.pushState({}, "", "/docs");
-                setIsDocsRoute(true);
+          <div className="pill-icon-group">
+            <button
+              type="button"
+              className="pill-icon-btn"
+              title="Send Kawaii Love & Sparkles"
+              onClick={() => {
+                setFavoriteCount((c) => c + 1);
+                triggerReaction("💖");
+                celebrate("Sent sparkling shield hearts! 💖");
               }}
             >
-              <RibbonBow size={14} />
-              API Studio
-            </a>
+              <Heart size={18} color="#7c4dff" fill="#ffb8d9" />
+              <span className="icon-badge-count">{favoriteCount}</span>
+            </button>
+
+            <button
+              type="button"
+              className="pill-icon-btn"
+              title="Pending HITL Policy Approvals"
+              onClick={() => {
+                setActiveTab("policy");
+                pushToast("Opened Policy Gate & HITL Queue 🔒");
+              }}
+            >
+              <Bell size={18} color="#5b3d99" />
+              <span className="icon-badge-count">{pendingHitlCount}</span>
+            </button>
+
+            <button
+              type="button"
+              className="pill-icon-btn"
+              title="OpenAPI Studio & Backend Health"
+              onClick={openDocsView}
+            >
+              <ShieldCheck size={18} color="#5b3d99" />
+            </button>
           </div>
         </header>
 
         <div className="main-grid">
           <Sidebar
-            scenarios={scenarios}
+            scenarios={filteredScenarios}
             activeId={activeId}
             onSelect={handleSelectScenario}
             mutatorStrategy={mutatorStrategy}
@@ -369,15 +482,37 @@ export default function App() {
 
             <div className="content-scroll">
               {errorMsg && <div className="notice notice-err">{errorMsg}</div>}
+              {isRunning && (
+                <div style={{ marginBottom: 14 }}>
+                  <DreamyLoadingBanner
+                    message={streamMessage || "Sprinkling pastel shields & running TP-SOC pipeline..."}
+                  />
+                </div>
+              )}
               <div style={{ marginBottom: 14 }}>
                 <LiveMascotStage
                   data={runData}
                   isRunning={isRunning}
-                  onTriggerReact={triggerReaction}
+                  onTriggerReact={(emoji) => {
+                    triggerReaction(emoji);
+                    setFavoriteCount((c) => c + 1);
+                  }}
                 />
               </div>
 
-              {activeTab === "overview" && <OverviewTab data={runData} />}
+              {activeTab === "overview" && (
+                <OverviewTab
+                  data={runData}
+                  isRunning={isRunning}
+                  onRunAudit={handleRunFromEditor}
+                  onSelectTab={setActiveTab}
+                  onTriggerReact={(emoji) => {
+                    triggerReaction(emoji);
+                    setFavoriteCount((c) => c + 1);
+                  }}
+                  onCelebrate={celebrate}
+                />
+              )}
               {activeTab === "warroom" && (
                 <WarRoomTab
                   rawLogsText={rawLogsText}
@@ -414,6 +549,73 @@ export default function App() {
             </div>
           </section>
         </div>
+
+        <footer className="kawaii-footer">
+          <div className="footer-col">
+            <h4>Stay Protected</h4>
+            <form className="footer-probe-form" onSubmit={handleFooterProbe}>
+              <input
+                type="text"
+                className="footer-probe-input"
+                value={probeText}
+                onChange={(e) => setProbeText(e.target.value)}
+                placeholder="Test log line or prompt injection..."
+                aria-label="Quick injection guard scanner"
+              />
+              <button type="submit" className="footer-probe-btn" disabled={probing}>
+                {probing ? "Scanning..." : "Scan Text ♥"}
+              </button>
+            </form>
+            {probeResult && (
+              <div style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700, color: "#4d2f6b" }}>
+                Score: {(probeResult.score * 100).toFixed(0)}% ·{" "}
+                {probeResult.is_suspicious ? "Suspicious injection caught 🛡️" : "Clean input 🌸"}
+              </div>
+            )}
+          </div>
+
+          <div className="footer-col">
+            <h4>Atelier Tools</h4>
+            <div className="footer-social-row">
+              <button
+                type="button"
+                className="footer-social-dot"
+                title="Open Interactive API Docs"
+                onClick={openDocsView}
+              >
+                <BookOpen size={16} />
+              </button>
+              <a
+                className="footer-social-dot"
+                href="https://github.com/Anuska522/Final-year-project"
+                target="_blank"
+                rel="noreferrer"
+                title="GitHub Repository"
+              >
+                <Github size={16} />
+              </a>
+              <button
+                type="button"
+                className="footer-social-dot"
+                title="Formal Prover & Benchmarks"
+                onClick={() => setActiveTab("formal")}
+              >
+                <Award size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div className="footer-col">
+            <h4>Links</h4>
+            <div className="footer-links-list">
+              <div>© 2026 TrustSOC · Dreamy Kawaii Defense Atelier</div>
+              <div>
+                Engine: {policyInfo.engine_mode} · Merkle:{" "}
+                {runData ? `${runData.trustsoc.merkle_root.slice(0, 10)}...` : "ready"}
+              </div>
+            </div>
+          </div>
+        </footer>
       </div>
     </>
   );

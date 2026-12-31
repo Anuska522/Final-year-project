@@ -1,7 +1,12 @@
 import React, { useState } from "react";
 import { Award, BarChart3, Binary, ShieldAlert } from "lucide-react";
 import { api } from "../api.js";
-import { VaultPuppyCartoon, WizardBearCartoon } from "./CartoonsAndReacts.jsx";
+import {
+  KAWAII_ART,
+  SectionMascotPeek,
+  VaultPuppyCartoon,
+  WizardBearCartoon,
+} from "./CartoonsAndReacts.jsx";
 
 export function MerkleLedgerTab({ data, rawLogsText }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -28,6 +33,12 @@ export function MerkleLedgerTab({ data, rawLogsText }) {
 
   return (
     <div className="tab-stack">
+      <SectionMascotPeek
+        mascot="bunny"
+        artSrc={KAWAII_ART.starryOrb}
+        title="Starry Orb Merkle Vault"
+        caption="Every telemetry item is hash-chained into an immutable SHA-256 Merkle tree so silent omissions are caught!"
+      />
       {tamperError && <div className="notice notice-err">{tamperError}</div>}
       <div className="panel">
         <div className="panel-head">
@@ -268,6 +279,12 @@ export function FormalBenchTab() {
 
   return (
     <div className="tab-stack">
+      <SectionMascotPeek
+        mascot="kitty"
+        artSrc={KAWAII_ART.fairyWand}
+        title="Formal Fairy Model Checker"
+        caption="Exhaustively explores all 2,402 security lattice states to mathematically prove Invariants 1-3!"
+      />
       {proverError && <div className="notice notice-err">{proverError}</div>}
       <div className="panel">
         <div className="panel-head">

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Flame, Heart, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import { api } from "../api.js";
-import { BattleArenaCartoon } from "./CartoonsAndReacts.jsx";
+import { BattleArenaCartoon, SectionMascotPeek } from "./CartoonsAndReacts.jsx";
 
 function RadialRing({ valuePct, label, color }) {
   const radius = 34;
@@ -210,6 +210,11 @@ export function AttackPlaygroundTab({ onCelebrate }) {
 
   return (
     <div className="tab-stack">
+      <SectionMascotPeek
+        mascot="kitty"
+        title="Pastel Attack & Shield Arena"
+        caption="Launch live prompt injections against unprotected B0 vs. TrustSOC Bunny Shield!"
+      />
       {battleError && <div className="notice notice-err">{battleError}</div>}
       <div className="panel">
         <div className="panel-head">
