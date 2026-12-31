@@ -68,9 +68,9 @@ export function KawaiiCyberKitty({ mood = "happy", onClick }) {
     <svg
       ref={ref}
       className="mascot-svg"
-      width="92"
-      height="92"
-      viewBox="0 0 116 114"
+      width="94"
+      height="94"
+      viewBox="-4 -4 124 122"
       fill="none"
       onClick={onClick}
       aria-label="Kawaii TrustSOC Guardian Kitty"

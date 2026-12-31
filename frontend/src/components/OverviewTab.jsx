@@ -1,6 +1,10 @@
 import React, { useState } from "react";
 import { CheckCircle2, HeartHandshake, ShieldAlert, Sparkles } from "lucide-react";
-import { CartoonDefenseComic, KAWAII_ART } from "./CartoonsAndReacts.jsx";
+import {
+  CartoonDefenseComic,
+  KAWAII_ART,
+  LiveMascotStage,
+} from "./CartoonsAndReacts.jsx";
 import { SecurityAuraPanel } from "./InteractiveWidgets.jsx";
 import { CategoryKawaiiIcon } from "./Ornaments.jsx";
 import { NetworkAttackMap, TimeTravelStepper } from "./WorkbenchPlaySuite.jsx";
@@ -186,6 +190,11 @@ export function OverviewTab({
   return (
     <div className="tab-stack">
       {heroAndStorefront}
+      <LiveMascotStage
+        data={data}
+        isRunning={isRunning}
+        onTriggerReact={onTriggerReact}
+      />
       <CartoonDefenseComic data={data} />
       <TimeTravelStepper data={data} />
       <NetworkAttackMap data={data} />

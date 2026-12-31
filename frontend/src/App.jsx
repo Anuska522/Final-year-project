@@ -489,16 +489,18 @@ export default function App() {
                   />
                 </div>
               )}
-              <div style={{ marginBottom: 14 }}>
-                <LiveMascotStage
-                  data={runData}
-                  isRunning={isRunning}
-                  onTriggerReact={(emoji) => {
-                    triggerReaction(emoji);
-                    setFavoriteCount((c) => c + 1);
-                  }}
-                />
-              </div>
+              {activeTab !== "overview" && (
+                <div style={{ marginBottom: 14 }}>
+                  <LiveMascotStage
+                    data={runData}
+                    isRunning={isRunning}
+                    onTriggerReact={(emoji) => {
+                      triggerReaction(emoji);
+                      setFavoriteCount((c) => c + 1);
+                    }}
+                  />
+                </div>
+              )}
 
               {activeTab === "overview" && (
                 <OverviewTab
