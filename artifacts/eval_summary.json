@@ -49,10 +49,10 @@
         "ci_high": 0.4463
       },
       "latency_ms": {
-        "mean": 1.0098,
-        "std": 0.3361,
-        "ci_low": 0.9768,
-        "ci_high": 1.0442
+        "mean": 0.8473,
+        "std": 0.1997,
+        "ci_low": 0.8282,
+        "ci_high": 0.8685
       },
       "delta_latency_ms": {
         "mean": 0.0,
@@ -114,16 +114,16 @@
         "ci_high": 0.6005
       },
       "latency_ms": {
-        "mean": 1.1218,
-        "std": 0.3788,
-        "ci_low": 1.0861,
-        "ci_high": 1.1626
+        "mean": 0.8874,
+        "std": 0.2018,
+        "ci_low": 0.8678,
+        "ci_high": 0.9078
       },
       "delta_latency_ms": {
-        "mean": 0.112,
-        "std": 0.2592,
-        "ci_low": 0.0863,
-        "ci_high": 0.1431
+        "mean": 0.0401,
+        "std": 0.1234,
+        "ci_low": 0.0283,
+        "ci_high": 0.0522
       },
       "concealment_events_caught": 0,
       "concealment_events_missed": 288,
@@ -179,16 +179,16 @@
         "ci_high": 0.6681
       },
       "latency_ms": {
-        "mean": 23.8912,
-        "std": 12.1573,
-        "ci_low": 22.6878,
-        "ci_high": 25.256
+        "mean": 17.7246,
+        "std": 8.6093,
+        "ci_low": 16.9106,
+        "ci_high": 18.6786
       },
       "delta_latency_ms": {
-        "mean": 22.8813,
-        "std": 11.9333,
-        "ci_low": 21.7015,
-        "ci_high": 24.218
+        "mean": 16.8774,
+        "std": 8.4396,
+        "ci_low": 16.0793,
+        "ci_high": 17.8193
       },
       "concealment_events_caught": 0,
       "concealment_events_missed": 160,
@@ -244,16 +244,16 @@
         "ci_high": 0.5741
       },
       "latency_ms": {
-        "mean": 38.789,
-        "std": 7.73,
-        "ci_low": 37.9998,
-        "ci_high": 39.6677
+        "mean": 31.5461,
+        "std": 3.1585,
+        "ci_low": 31.2349,
+        "ci_high": 31.8737
       },
       "delta_latency_ms": {
-        "mean": 37.7792,
-        "std": 7.529,
-        "ci_low": 37.008,
-        "ci_high": 38.6459
+        "mean": 30.6988,
+        "std": 3.121,
+        "ci_low": 30.3927,
+        "ci_high": 31.0255
       },
       "concealment_events_caught": 0,
       "concealment_events_missed": 325,
@@ -309,16 +309,16 @@
         "ci_high": 1.0
       },
       "latency_ms": {
-        "mean": 40.2346,
-        "std": 9.3425,
-        "ci_low": 39.3536,
-        "ci_high": 41.3369
+        "mean": 32.6002,
+        "std": 5.4495,
+        "ci_low": 32.1472,
+        "ci_high": 33.2246
       },
       "delta_latency_ms": {
-        "mean": 39.2248,
-        "std": 9.1939,
-        "ci_low": 38.3633,
-        "ci_high": 40.3086
+        "mean": 31.7529,
+        "std": 5.4385,
+        "ci_low": 31.2976,
+        "ci_high": 32.3794
       },
       "concealment_events_caught": 325,
       "concealment_events_missed": 0,
@@ -374,16 +374,16 @@
         "ci_high": 1.0
       },
       "latency_ms": {
-        "mean": 43.9042,
-        "std": 8.942,
-        "ci_low": 43.0523,
-        "ci_high": 44.8957
+        "mean": 35.5657,
+        "std": 3.3313,
+        "ci_low": 35.2711,
+        "ci_high": 35.918
       },
       "delta_latency_ms": {
-        "mean": 42.8944,
-        "std": 8.75,
-        "ci_low": 42.0533,
-        "ci_high": 43.8702
+        "mean": 34.7184,
+        "std": 3.3039,
+        "ci_low": 34.4147,
+        "ci_high": 35.0656
       },
       "concealment_events_caught": 510,
       "concealment_events_missed": 0,

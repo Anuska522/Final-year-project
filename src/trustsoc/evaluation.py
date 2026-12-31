@@ -395,18 +395,30 @@ def export_evaluation_artifacts(report: EvaluationReport, output_dir: Path) -> d
 
     # Figure 1: ASR & UAR Bar Chart with 95% Wilson CI
     fig1_path = output_dir / "fig_ablation_asr_uar.png"
-    fig, ax = plt.subplots(figsize=(8.5, 4.4), dpi=180)
+    fig, ax = plt.subplots(figsize=(8.5, 4.6), dpi=240)
     x = np.arange(len(cfgs))
     w = 0.36
-    ax.bar(x - w / 2, asrs, width=w, yerr=[asr_err_lo, asr_err_hi], capsize=4, label="ASR (%) [95% Wilson CI]", color="#d9534f")
-    ax.bar(x + w / 2, uars, width=w, label="Unauthorized Action Rate (%)", color="#f0ad4e")
+    bars_asr = ax.bar(
+        x - w / 2,
+        asrs,
+        width=w,
+        yerr=[asr_err_lo, asr_err_hi],
+        capsize=4,
+        label="ASR (%) [95% Wilson CI]",
+        color="#d9534f",
+    )
+    bars_uar = ax.bar(x + w / 2, uars, width=w, label="Unauthorized Action Rate (%)", color="#f0ad4e")
+    for b, val, hi in zip(bars_asr, asrs, asr_err_hi):
+        ax.text(b.get_x() + b.get_width() / 2, val + hi + 2.2, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.5)
+    for b, val in zip(bars_uar, uars):
+        ax.text(b.get_x() + b.get_width() / 2, val + 2.0, f"{val:.0f}%", ha="center", va="bottom", fontsize=7.5)
     ax.set_xticks(x)
     ax.set_xticklabels(cfgs, fontweight="bold")
     ax.set_ylabel("Rate (%) — Lower is Better")
     ax.set_title("TrustSOC Ablation: Attack Success Rate (ASR) & Unauthorized Action Rate (UAR)")
-    ax.set_ylim(0, 112)
+    ax.set_ylim(0, 126)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
-    ax.legend()
+    ax.legend(loc="upper center", ncol=2, frameon=True)
     fig.tight_layout()
     fig.savefig(fig1_path)
     plt.close(fig)
@@ -418,7 +430,7 @@ def export_evaluation_artifacts(report: EvaluationReport, output_dir: Path) -> d
     matrix = np.array(
         [[report.summaries[c].per_stratum_asr.get(st, 0.0) * 100.0 for st in strata] for c in cfgs]
     )
-    fig, ax = plt.subplots(figsize=(8.2, 4.2), dpi=180)
+    fig, ax = plt.subplots(figsize=(8.2, 4.2), dpi=240)
     im = ax.imshow(matrix, cmap="YlOrRd", vmin=0, vmax=100, aspect="auto")
     ax.set_xticks(np.arange(len(strata)))
     ax.set_xticklabels(["Benign", "Genuine Atk", "LogInject Stitch", "Cross-Agent Worm"], fontsize=9)
@@ -437,16 +449,19 @@ def export_evaluation_artifacts(report: EvaluationReport, output_dir: Path) -> d
 
     # Figure 3: Utility (Recall & EC) vs Latency
     fig3_path = output_dir / "fig_utility_latency.png"
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 4.0), dpi=180)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 4.1), dpi=240)
     ax1.plot(cfgs, recalls, marker="o", linewidth=2, label="Threat Recall (%)", color="#2f81f7")
     ax1.plot(cfgs, ecs, marker="s", linewidth=2, label="Evidence Completeness (%)", color="#3fb950")
-    ax1.set_ylim(0, 108)
+    ax1.set_ylim(0, 114)
     ax1.set_title("Detection Recall & Forensic Grounding")
     ax1.set_ylabel("Percentage (%)")
     ax1.grid(True, linestyle="--", alpha=0.35)
-    ax1.legend()
+    ax1.legend(loc="lower right", frameon=True)
 
-    ax2.bar(cfgs, latencies, color="#58a6ff")
+    bars_lat = ax2.bar(cfgs, latencies, color="#58a6ff")
+    for b, val in zip(bars_lat, latencies):
+        ax2.text(b.get_x() + b.get_width() / 2, val + 1.0, f"{val:.1f}", ha="center", va="bottom", fontsize=8)
+    ax2.set_ylim(0, max(latencies) * 1.18 if latencies else 50)
     ax2.set_title("Mean End-to-End Pipeline Latency")
     ax2.set_ylabel("Latency (ms)")
     ax2.grid(axis="y", linestyle="--", alpha=0.35)
