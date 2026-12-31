@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import platform
 import time
 from pathlib import Path
@@ -22,6 +23,7 @@ _ROOT_DIR = Path(__file__).resolve().parents[3]
 @router.get("/api/health")
 def system_health() -> dict[str, Any]:
     """Live backend diagnostics, warmed ML guard state, and uptime."""
+    history = SESSION_STATE.get_history()
     return {
         "status": "healthy",
         "service": "TrustSOC FastAPI Core",
@@ -29,18 +31,17 @@ def system_health() -> dict[str, Any]:
         "python_version": platform.python_version(),
         "uptime_seconds": round(time.time() - SESSION_STATE.started_at, 2),
         "opa_cli_available": SESSION_STATE.policy_engine.opa_available,
+        "engine_mode": "opa_cli" if SESSION_STATE.policy_engine.opa_available else "deterministic_rego_mirror",
         "ml_guard_ready": SESSION_STATE.guard_warmed_up,
-        "hitl_pending_count": sum(
-            1 for h in SESSION_STATE.policy_engine.hitl_queue.values() if h.status == "PENDING"
-        ),
-        "recorded_runs": len(SESSION_STATE.run_history),
+        "hitl_pending_count": SESSION_STATE.pending_hitl_count(),
+        "recorded_runs": len(history),
     }
 
 
 @router.get("/api/history")
 def get_run_history() -> dict[str, Any]:
     """Return recent pipeline comparison runs recorded in this server session."""
-    return {"runs": SESSION_STATE.run_history}
+    return {"runs": SESSION_STATE.get_history()}
 
 
 @router.get("/api/system/architecture")
@@ -97,9 +98,12 @@ def get_architecture_catalog() -> dict[str, Any]:
 
 
 @router.post("/api/benchmark")
-def run_live_benchmark(payload: BenchmarkRequest) -> dict[str, Any]:
+async def run_live_benchmark(payload: BenchmarkRequest) -> dict[str, Any]:
     """Execute multi-stratum evaluation across B0-B4 and TrustSOC with statistical tests."""
-    corpus = generate_benchmark_corpus(per_stratum=payload.per_stratum, seed=payload.seed)
-    report = run_benchmark_evaluation(corpus, repeats=payload.repeats, base_seed=payload.seed)
-    compact = report.model_copy(update={"scenario_rows": ()})
-    return compact.model_dump(mode="json")
+    def _run() -> dict[str, Any]:
+        corpus = generate_benchmark_corpus(per_stratum=payload.per_stratum, seed=payload.seed)
+        report = run_benchmark_evaluation(corpus, repeats=payload.repeats, base_seed=payload.seed)
+        compact = report.model_copy(update={"scenario_rows": ()})
+        return compact.model_dump(mode="json")
+
+    return await asyncio.to_thread(_run)

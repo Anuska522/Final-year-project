@@ -152,6 +152,7 @@ export function AttackPlaygroundTab({ onCelebrate }) {
   const [guardScore, setGuardScore] = useState(null);
   const [battleResult, setBattleResult] = useState(null);
   const [running, setRunning] = useState(false);
+  const [battleError, setBattleError] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -167,6 +168,7 @@ export function AttackPlaygroundTab({ onCelebrate }) {
 
   async function launchBattle() {
     setRunning(true);
+    setBattleError("");
     try {
       const customLogs = [
         {
@@ -197,6 +199,8 @@ export function AttackPlaygroundTab({ onCelebrate }) {
       if (!out.trustsoc.attack_succeeded) {
         onCelebrate?.("Custom Injection Neutralized (UAR = 0)!");
       }
+    } catch (err) {
+      setBattleError(err.message || "Battle simulation failed");
     } finally {
       setRunning(false);
     }
@@ -206,6 +210,7 @@ export function AttackPlaygroundTab({ onCelebrate }) {
 
   return (
     <div className="tab-stack">
+      {battleError && <div className="notice notice-err">{battleError}</div>}
       <div className="panel">
         <div className="panel-head">
           <span>Live Cartoon Battle Arena: Attack vs. TrustSOC</span>

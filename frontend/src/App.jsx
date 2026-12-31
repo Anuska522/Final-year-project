@@ -195,13 +195,18 @@ export default function App() {
     }
   }
 
-  function handleHitlUpdate(updatedQueue) {
+  function handleHitlUpdate(resolvedItem) {
     celebrate("Analyst HITL Decision Recorded!");
     setRunData((prev) =>
       prev
         ? {
             ...prev,
-            trustsoc: { ...prev.trustsoc, hitl_queue: updatedQueue },
+            trustsoc: {
+              ...prev.trustsoc,
+              hitl_queue: prev.trustsoc.hitl_queue.map((h) =>
+                h.action_id === resolvedItem.action_id ? resolvedItem : h
+              ),
+            },
           }
         : prev
     );

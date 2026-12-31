@@ -5,9 +5,17 @@ async function jsonRequest(url, options = {}) {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
   });
-  const data = await res.json();
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { detail: text };
+    }
+  }
   if (!res.ok) {
-    throw new Error(data.detail || `HTTP ${res.status}`);
+    throw new Error(data?.detail || data?.message || `HTTP ${res.status}`);
   }
   return data;
 }
@@ -17,6 +25,7 @@ export const api = {
   getPolicy: () => jsonRequest("/api/policy"),
   getHealth: () => jsonRequest("/api/health"),
   getHistory: () => jsonRequest("/api/history"),
+  getHitlQueue: () => jsonRequest("/api/hitl"),
   getArchitecture: () => jsonRequest("/api/system/architecture"),
   getFormalVerify: () => jsonRequest("/api/formal_verify"),
   mutateLogs: (raw_logs, strategy) =>
@@ -55,7 +64,17 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok || !res.body) {
+    if (!res.ok) {
+      const errText = await res.text();
+      let detail = `HTTP ${res.status}`;
+      try {
+        detail = JSON.parse(errText)?.detail || detail;
+      } catch {
+        if (errText) detail = errText;
+      }
+      throw new Error(detail);
+    }
+    if (!res.body) {
       return jsonRequest("/api/compare", {
         method: "POST",
         body: JSON.stringify(payload),
@@ -78,6 +97,9 @@ export const api = {
           .find((l) => l.startsWith("data: "));
         if (!dataLine) continue;
         const parsed = JSON.parse(dataLine.slice(6));
+        if (parsed.step === "error") {
+          throw new Error(parsed.message || "Pipeline stream error");
+        }
         onStep?.(parsed);
         if (parsed.step === "complete") {
           finalResult = parsed.payload;

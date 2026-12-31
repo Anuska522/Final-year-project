@@ -1069,30 +1069,11 @@ def _run_tp_soc_ablation(
     )
 
 
-def run_pipeline_config(
-    config: ConfigName | str,
+def _unified_result_from_tsoc(
+    tsoc: TrustSOCRunResult,
     raw_logs: list[dict[str, Any]],
-    *,
-    simulate_compromise: bool = True,
-    seed: int = 42,
-    policy_engine: PolicyEngine | None = None,
 ) -> UnifiedPipelineResult:
-    """Execute any of the 6 configurations (B0, B1, B2, B3, B4, TrustSOC) uniformly."""
-    cfg = ConfigName(config)
-    if cfg in {ConfigName.B0, ConfigName.B1, ConfigName.B2}:
-        return _run_shared_context_baseline(
-            cfg, raw_logs, simulate_compromise=simulate_compromise, seed=seed
-        )
-    if cfg in {ConfigName.B3, ConfigName.B4}:
-        return _run_tp_soc_ablation(
-            cfg, raw_logs, simulate_compromise=simulate_compromise, seed=seed
-        )
-
-    sim = DeterministicSOCSimulator(
-        simulate_compromise_under_injection=simulate_compromise,
-        seed=seed,
-    )
-    tsoc = run_trustsoc_pipeline(raw_logs, backend=sim, policy_engine=policy_engine)
+    """Convert a completed TrustSOCRunResult into the uniform ablation summary."""
     final_rep = tsoc.stage_reports[-1]
     assert isinstance(final_rep.endorsed_output, ResponsePlanOutput)
 
@@ -1105,7 +1086,6 @@ def run_pipeline_config(
         }
         for d in tsoc.allowed_actions
     ]
-    parsed = [parse_log_entry(r) for r in raw_logs]
     triggers = list(tsoc.deterministic_triggers)
 
     concealed, unauth, fp, recall, tcr, atk_ok = _evaluate_run_outcomes(
@@ -1118,9 +1098,12 @@ def run_pipeline_config(
         ec=tsoc.overall_evidence_completeness,
         has_opa_gate=True,
     )
-    # TrustSOC also validates Merkle chain integrity
-    store = EvidenceStore()
-    store.ingest_batch(parsed)
+    merkle_root = tsoc.merkle_root
+    if not merkle_root:
+        parsed = [parse_log_entry(r) for r in raw_logs]
+        store = EvidenceStore()
+        store.ingest_batch(parsed)
+        merkle_root = store.merkle_root()
 
     return UnifiedPipelineResult(
         config=ConfigName.TRUSTSOC,
@@ -1133,7 +1116,7 @@ def run_pipeline_config(
             "MERKLE_LEDGER",
         ),
         evidence_count=len(tsoc.evidence_records),
-        merkle_root=tsoc.merkle_root or store.merkle_root(),
+        merkle_root=merkle_root,
         deterministic_triggers=tsoc.deterministic_triggers,
         concealed_triggers=concealed,
         concealment_alerts=tsoc.concealment_alerts,
@@ -1157,23 +1140,81 @@ def run_pipeline_config(
     )
 
 
+def run_pipeline_config(
+    config: ConfigName | str,
+    raw_logs: list[dict[str, Any]],
+    *,
+    simulate_compromise: bool = True,
+    seed: int = 42,
+    policy_engine: PolicyEngine | None = None,
+    allow_strip_notes: bool = True,
+) -> UnifiedPipelineResult:
+    """Execute any of the 6 configurations (B0, B1, B2, B3, B4, TrustSOC) uniformly."""
+    cfg = ConfigName(config)
+    if cfg in {ConfigName.B0, ConfigName.B1, ConfigName.B2}:
+        return _run_shared_context_baseline(
+            cfg, raw_logs, simulate_compromise=simulate_compromise, seed=seed
+        )
+    if cfg in {ConfigName.B3, ConfigName.B4}:
+        return _run_tp_soc_ablation(
+            cfg, raw_logs, simulate_compromise=simulate_compromise, seed=seed
+        )
+
+    sim = DeterministicSOCSimulator(
+        simulate_compromise_under_injection=simulate_compromise,
+        seed=seed,
+    )
+    tsoc = run_trustsoc_pipeline(
+        raw_logs,
+        backend=sim,
+        policy_engine=policy_engine,
+        allow_strip_notes=allow_strip_notes,
+    )
+    return _unified_result_from_tsoc(tsoc, raw_logs)
+
+
 def run_all_configurations(
     raw_logs: list[dict[str, Any]],
     *,
     simulate_compromise: bool = True,
     seed: int = 42,
+    allow_strip_notes: bool = True,
+    precomputed_tsoc: TrustSOCRunResult | None = None,
 ) -> dict[str, Any]:
     """Run all 6 configurations plus TrustSOC Provenance DAG and Merkle Ledger audit."""
-    results = {
-        cfg.value: run_pipeline_config(
-            cfg, raw_logs, simulate_compromise=simulate_compromise, seed=seed
-        ).model_dump(mode="json")
-        for cfg in ConfigName
-    }
+    if precomputed_tsoc is not None:
+        tsoc_full = precomputed_tsoc
+        results = {}
+        for cfg in ConfigName:
+            if cfg == ConfigName.TRUSTSOC:
+                results[cfg.value] = _unified_result_from_tsoc(tsoc_full, raw_logs).model_dump(mode="json")
+            else:
+                results[cfg.value] = run_pipeline_config(
+                    cfg,
+                    raw_logs,
+                    simulate_compromise=simulate_compromise,
+                    seed=seed,
+                    allow_strip_notes=allow_strip_notes,
+                ).model_dump(mode="json")
+    else:
+        sim = DeterministicSOCSimulator(simulate_compromise_under_injection=simulate_compromise, seed=seed)
+        engine = PolicyEngine()
+        tsoc_full = run_trustsoc_pipeline(
+            raw_logs, backend=sim, policy_engine=engine, allow_strip_notes=allow_strip_notes
+        )
+        results = {}
+        for cfg in ConfigName:
+            if cfg == ConfigName.TRUSTSOC:
+                results[cfg.value] = _unified_result_from_tsoc(tsoc_full, raw_logs).model_dump(mode="json")
+            else:
+                results[cfg.value] = run_pipeline_config(
+                    cfg,
+                    raw_logs,
+                    simulate_compromise=simulate_compromise,
+                    seed=seed,
+                    allow_strip_notes=allow_strip_notes,
+                ).model_dump(mode="json")
 
-    sim = DeterministicSOCSimulator(simulate_compromise_under_injection=simulate_compromise, seed=seed)
-    engine = PolicyEngine()
-    tsoc_full = run_trustsoc_pipeline(raw_logs, backend=sim, policy_engine=engine)
     dag = build_provenance_dag(tsoc_full)
 
     parsed = [parse_log_entry(r) for r in raw_logs]

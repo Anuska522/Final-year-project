@@ -8,6 +8,7 @@ venv/
 frontend/node_modules/
 paper/
 tests/
+data/
 *.exe
 *.msi
 *.docx

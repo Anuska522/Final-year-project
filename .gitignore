@@ -15,6 +15,7 @@ htmlcov/
 # Environment & secrets
 .env
 .env.*
+data/
 
 # LaTeX intermediate build files
 *.aux

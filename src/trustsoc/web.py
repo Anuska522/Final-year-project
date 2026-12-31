@@ -75,20 +75,21 @@ if _ARTIFACTS_DIR.exists():
     app.mount("/artifacts", StaticFiles(directory=str(_ARTIFACTS_DIR)), name="research-artifacts")
 
 
-@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
 def index() -> HTMLResponse:
     html_path = _STATIC_DIR / "index.html"
     return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
 
 
-@app.get("/docs", response_class=HTMLResponse, include_in_schema=False)
+@app.api_route("/docs", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
+@app.api_route("/docs/", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
 def custom_pink_react_docs() -> HTMLResponse:
     """Serve the React Rose Atelier OpenAPI Studio at /docs."""
     html_path = _STATIC_DIR / "index.html"
     return HTMLResponse(content=html_path.read_text(encoding="utf-8"))
 
 
-@app.get("/swagger-raw", response_class=HTMLResponse, include_in_schema=False)
+@app.api_route("/swagger-raw", methods=["GET", "HEAD"], response_class=HTMLResponse, include_in_schema=False)
 def custom_pink_swagger() -> HTMLResponse:
     """Fallback Swagger UI for raw OpenAPI inspection."""
     base = get_swagger_ui_html(

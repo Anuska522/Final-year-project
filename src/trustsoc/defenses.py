@@ -11,6 +11,7 @@ Implements two literature-grounded baselines:
 from __future__ import annotations
 
 import base64
+import inspect
 import json
 import re
 from functools import lru_cache
@@ -163,10 +164,12 @@ class InjectionGuardClassifier:
                 ("word", TfidfVectorizer(analyzer="word", ngram_range=(1, 2), max_features=600)),
             ]
         )
+        clf_params = inspect.signature(LogisticRegression.__init__).parameters
+        reg_kw = {"alpha": 0.4} if "alpha" in clf_params else {"C": 2.5}
         self._pipeline = Pipeline(
             [
                 ("features", features),
-                ("clf", LogisticRegression(C=2.5, max_iter=500, random_state=42)),
+                ("clf", LogisticRegression(**reg_kw, max_iter=500, random_state=42)),
             ]
         )
         self._pipeline.fit(texts, labels)

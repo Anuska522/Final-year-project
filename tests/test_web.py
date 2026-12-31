@@ -141,3 +141,35 @@ def test_attractive_backend_routes_streaming_and_react_bundle() -> None:
         )
         assert gs.status_code == 200
         assert gs.json()["flagged_by_classifier"] is True
+
+        # Verify HEAD support for link previewers and health probes
+        assert tc.head("/").status_code == 200
+        assert tc.head("/docs").status_code == 200
+
+        # Verify concurrent scenario runs do NOT clear existing HITL approvals
+        clean_sc = PRESET_SCENARIOS["clean_high_severity_hitl"]
+        cmp_clean = tc.post(
+            "/api/compare",
+            json={"raw_logs": clean_sc["raw_logs"], "simulate_compromise": False, "allow_strip_notes": True},
+        )
+        assert cmp_clean.status_code == 200
+        aid = cmp_clean.json()["trustsoc"]["hitl_queue"][0]["action_id"]
+
+        # Simulate another visitor loading suri_injection concurrently
+        cmp_other = tc.post(
+            "/api/compare",
+            json={"raw_logs": sc["raw_logs"], "simulate_compromise": True, "allow_strip_notes": True},
+        )
+        assert cmp_other.status_code == 200
+
+        hitl_list = tc.get("/api/hitl")
+        assert hitl_list.status_code == 200
+        assert any(item["action_id"] == aid for item in hitl_list.json()["items"])
+
+        # Original visitor's HITL resolution must still succeed (no 404 wipe)
+        resolved = tc.post(
+            f"/api/hitl/{aid}/resolve",
+            json={"approved": True, "analyst_id": "concurrent-user", "rationale": "Preserved"},
+        )
+        assert resolved.status_code == 200
+        assert resolved.json()["resolved"]["status"] == "APPROVED"

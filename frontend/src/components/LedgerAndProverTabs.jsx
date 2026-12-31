@@ -6,6 +6,7 @@ import { VaultPuppyCartoon, WizardBearCartoon } from "./CartoonsAndReacts.jsx";
 export function MerkleLedgerTab({ data, rawLogsText }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [tamperReport, setTamperReport] = useState(null);
+  const [tamperError, setTamperError] = useState("");
 
   if (!data) return null;
   const ts = data.trustsoc;
@@ -15,13 +16,19 @@ export function MerkleLedgerTab({ data, rawLogsText }) {
   const proof = rec ? data.merkle_proofs[rec.evidence_id] : null;
 
   async function runTamper() {
-    const rawLogs = JSON.parse(rawLogsText);
-    const out = await api.tamperDemo(rawLogs);
-    setTamperReport(out);
+    setTamperError("");
+    try {
+      const rawLogs = JSON.parse(rawLogsText);
+      const out = await api.tamperDemo(rawLogs);
+      setTamperReport(out);
+    } catch (err) {
+      setTamperError(err.message || "Tamper demo failed");
+    }
   }
 
   return (
     <div className="tab-stack">
+      {tamperError && <div className="notice notice-err">{tamperError}</div>}
       <div className="panel">
         <div className="panel-head">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
@@ -231,11 +238,15 @@ export function FormalBenchTab() {
   const [repeats, setRepeats] = useState(2);
   const [bench, setBench] = useState(null);
   const [loadingBench, setLoadingBench] = useState(false);
+  const [proverError, setProverError] = useState("");
 
   async function runFormal() {
     setLoadingCert(true);
+    setProverError("");
     try {
       setCert(await api.getFormalVerify());
+    } catch (err) {
+      setProverError(err.message || "Formal verification failed");
     } finally {
       setLoadingCert(false);
     }
@@ -243,8 +254,11 @@ export function FormalBenchTab() {
 
   async function runBench() {
     setLoadingBench(true);
+    setProverError("");
     try {
       setBench(await api.runBenchmark(perStratum, repeats, 42));
+    } catch (err) {
+      setProverError(err.message || "Benchmark execution failed");
     } finally {
       setLoadingBench(false);
     }
@@ -254,6 +268,7 @@ export function FormalBenchTab() {
 
   return (
     <div className="tab-stack">
+      {proverError && <div className="notice notice-err">{proverError}</div>}
       <div className="panel">
         <div className="panel-head">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>

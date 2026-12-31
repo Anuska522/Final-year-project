@@ -6,16 +6,22 @@ export function BackendStudioTab() {
   const [health, setHealth] = useState(null);
   const [arch, setArch] = useState(null);
   const [history, setHistory] = useState([]);
+  const [studioError, setStudioError] = useState("");
 
   async function refreshAll() {
-    const [h, a, hist] = await Promise.all([
-      api.getHealth(),
-      api.getArchitecture(),
-      api.getHistory(),
-    ]);
-    setHealth(h);
-    setArch(a);
-    setHistory(hist.runs || []);
+    setStudioError("");
+    try {
+      const [h, a, hist] = await Promise.all([
+        api.getHealth(),
+        api.getArchitecture(),
+        api.getHistory(),
+      ]);
+      setHealth(h);
+      setArch(a);
+      setHistory(hist.runs || []);
+    } catch (err) {
+      setStudioError(err.message || "Failed to refresh backend telemetry");
+    }
   }
 
   useEffect(() => {
@@ -24,6 +30,7 @@ export function BackendStudioTab() {
 
   return (
     <div className="tab-stack">
+      {studioError && <div className="notice notice-err">{studioError}</div>}
       <div className="panel">
         <div className="panel-head">
           <span>

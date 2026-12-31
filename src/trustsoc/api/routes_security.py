@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -71,50 +72,65 @@ def simulate_policy_rule(payload: PolicySimulateRequest) -> dict[str, Any]:
     return record.model_dump(mode="json")
 
 
+@router.get("/api/hitl")
+def list_hitl_queue() -> dict[str, Any]:
+    """Return all recorded HITL requests across the active session."""
+    items = SESSION_STATE.list_hitl_requests()
+    return {
+        "pending_count": SESSION_STATE.pending_hitl_count(),
+        "items": items,
+    }
+
+
 @router.post("/api/hitl/{action_id}/resolve")
 def resolve_hitl_action(action_id: str, payload: HITLDecisionRequest) -> dict[str, Any]:
     """Record a SOC analyst approval or rejection for a queued HIGH_IMPACT containment action."""
-    engine = SESSION_STATE.policy_engine
     try:
-        updated = engine.resolve_hitl(
+        updated, queue = SESSION_STATE.resolve_hitl(
             action_id,
             approved=payload.approved,
             analyst_id=payload.analyst_id,
             rationale=payload.rationale,
         )
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=404,
+            detail=f"{exc}. Run a HIGH_IMPACT scenario (e.g. clean_high_severity_hitl) first.",
+        ) from exc
     return {
         "resolved": updated.model_dump(mode="json"),
-        "hitl_queue": [h.model_dump(mode="json") for h in engine.hitl_queue.values()],
+        "hitl_queue": queue,
     }
 
 
 @router.post("/api/tamper_demo")
-def simulate_tamper_demo(payload: CompareRequest) -> dict[str, Any]:
+async def simulate_tamper_demo(payload: CompareRequest) -> dict[str, Any]:
     """Demonstrate Merkle tree & hash-chain tamper detection on live evidence records."""
-    try:
-        parsed_logs = [parse_log_entry(r) for r in payload.raw_logs]
-    except TelemetryParseError as exc:
-        raise HTTPException(status_code=400, detail=f"Telemetry parse error: {exc}") from exc
+    def _run_tamper() -> dict[str, Any]:
+        try:
+            parsed_logs = [parse_log_entry(r) for r in payload.raw_logs]
+        except TelemetryParseError as exc:
+            raise HTTPException(status_code=400, detail=f"Telemetry parse error: {exc}") from exc
 
-    store = EvidenceStore()
-    store.ingest_batch(parsed_logs)
-    before = store.audit_ledger()
+        store = EvidenceStore()
+        store.ingest_batch(parsed_logs)
+        before = store.audit_ledger()
 
-    first_id = store._order[0]
-    store._records[first_id].f_det["src_ip"] = "127.0.0.254"
-    after = store.audit_ledger()
-    return {
-        "tampered_target": first_id,
-        "mutation": "Modified f_det['src_ip'] in-memory to 127.0.0.254",
-        "before_audit": before.model_dump(mode="json"),
-        "after_audit": after.model_dump(mode="json"),
-    }
+        first_id = store._order[0]
+        store._records[first_id].f_det["src_ip"] = "127.0.0.254"
+        after = store.audit_ledger()
+        return {
+            "tampered_target": first_id,
+            "mutation": "Modified f_det['src_ip'] in-memory to 127.0.0.254",
+            "before_audit": before.model_dump(mode="json"),
+            "after_audit": after.model_dump(mode="json"),
+        }
+
+    return await asyncio.to_thread(_run_tamper)
 
 
 @router.get("/api/formal_verify")
-def formal_verify() -> dict[str, Any]:
+async def formal_verify() -> dict[str, Any]:
     """Run exhaustive finite-state model checker across Lattice Axioms and Invariants 1-3."""
-    cert = run_formal_invariant_suite()
+    cert = await asyncio.to_thread(run_formal_invariant_suite)
     return cert.model_dump(mode="json")

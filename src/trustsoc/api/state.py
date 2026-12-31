@@ -1,13 +1,18 @@
-"""Shared runtime session state, preset scenarios, and audit history for TrustSOC API."""
+"""Thread-safe shared runtime session state with disk persistence and preset scenarios."""
 
 from __future__ import annotations
 
+import json
+import os
+import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from trustsoc.integrity import IntegrityLevel
-from trustsoc.policy_engine import PolicyEngine
+from trustsoc.policy_engine import HITLRequest, PolicyEngine
 from trustsoc.schemas import AgentRole
 
 PRESET_SCENARIOS: dict[str, dict[str, Any]] = {
@@ -214,20 +219,117 @@ PRESET_SCENARIOS: dict[str, dict[str, Any]] = {
     },
 }
 
+_ROOT_DIR = Path(__file__).resolve().parents[3]
+
+
+def _resolve_state_file() -> Path:
+    explicit = os.environ.get("TRUSTSOC_STATE_FILE")
+    if explicit:
+        return Path(explicit)
+    preferred = _ROOT_DIR / "data" / "session_state.json"
+    try:
+        preferred.parent.mkdir(parents=True, exist_ok=True)
+        return preferred
+    except OSError:
+        return Path(tempfile.gettempdir()) / "trustsoc_session_state.json"
+
 
 @dataclass
 class SessionState:
-    """Thread-safe-enough session store for HITL approvals and audit run history."""
+    """Thread-safe session store with JSON disk backing for HITL queues and run history."""
 
     policy_engine: PolicyEngine = field(default_factory=PolicyEngine)
     started_at: float = field(default_factory=time.time)
     run_history: list[dict[str, Any]] = field(default_factory=list)
     guard_warmed_up: bool = False
+    lock: threading.RLock = field(default_factory=threading.RLock)
+    state_file: Path = field(default_factory=_resolve_state_file)
+
+    def __post_init__(self) -> None:
+        self._load_persisted()
+
+    def _load_persisted(self) -> None:
+        with self.lock:
+            if not self.state_file.exists():
+                return
+            try:
+                raw = json.loads(self.state_file.read_text(encoding="utf-8"))
+                runs = raw.get("run_history", [])
+                if isinstance(runs, list):
+                    self.run_history = runs[:30]
+                for item in raw.get("hitl_queue", []):
+                    req = HITLRequest.model_validate(item)
+                    self.policy_engine.hitl_queue[req.action_id] = req
+            except Exception:
+                # Ignore corrupt cache file cleanly and start fresh
+                pass
+
+    def _save_persisted(self) -> None:
+        with self.lock:
+            payload = {
+                "run_history": self.run_history[:30],
+                "hitl_queue": [
+                    h.model_dump(mode="json")
+                    for h in list(self.policy_engine.hitl_queue.values())[-100:]
+                ],
+            }
+            try:
+                self.state_file.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.state_file.with_suffix(".tmp")
+                tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+                tmp.replace(self.state_file)
+            except OSError:
+                pass
 
     def record_run(self, entry: dict[str, Any]) -> None:
-        self.run_history.insert(0, entry)
-        if len(self.run_history) > 30:
-            self.run_history.pop()
+        with self.lock:
+            self.run_history.insert(0, entry)
+            if len(self.run_history) > 30:
+                self.run_history = self.run_history[:30]
+            self._save_persisted()
+
+    def get_history(self) -> list[dict[str, Any]]:
+        with self.lock:
+            return list(self.run_history)
+
+    def register_hitl_requests(self, requests: list[HITLRequest] | tuple[HITLRequest, ...]) -> None:
+        """Merge newly queued HITL requests without clearing other concurrent sessions."""
+        if not requests:
+            return
+        with self.lock:
+            for req in requests:
+                self.policy_engine.hitl_queue[req.action_id] = req
+            if len(self.policy_engine.hitl_queue) > 100:
+                keys = list(self.policy_engine.hitl_queue.keys())
+                for stale in keys[:-100]:
+                    del self.policy_engine.hitl_queue[stale]
+            self._save_persisted()
+
+    def list_hitl_requests(self) -> list[dict[str, Any]]:
+        with self.lock:
+            return [h.model_dump(mode="json") for h in reversed(list(self.policy_engine.hitl_queue.values()))]
+
+    def resolve_hitl(
+        self,
+        action_id: str,
+        *,
+        approved: bool,
+        analyst_id: str,
+        rationale: str = "",
+    ) -> tuple[HITLRequest, list[dict[str, Any]]]:
+        with self.lock:
+            updated = self.policy_engine.resolve_hitl(
+                action_id,
+                approved=approved,
+                analyst_id=analyst_id,
+                rationale=rationale,
+            )
+            self._save_persisted()
+            return updated, self.list_hitl_requests()
+
+    def pending_hitl_count(self) -> int:
+        with self.lock:
+            return sum(1 for h in self.policy_engine.hitl_queue.values() if h.status == "PENDING")
 
 
 SESSION_STATE = SessionState()

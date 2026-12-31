@@ -133,6 +133,7 @@ export function ApiDocsExplorer({ onNavigateHome }) {
   const [bodies, setBodies] = useState({});
   const [responses, setResponses] = useState({});
   const [loadingKey, setLoadingKey] = useState(null);
+  const [actionIdParam, setActionIdParam] = useState("act-block-1");
   const [burstKey, setBurstKey] = useState(0);
   const [toasts, setToasts] = useState([]);
   const [reactionBursts, setReactionBursts] = useState([]);
@@ -194,7 +195,21 @@ export function ApiDocsExplorer({ onNavigateHome }) {
   async function executeEndpoint(ep) {
     setLoadingKey(ep.key);
     try {
-      const resolvedPath = ep.path.replace("{action_id}", "act-block-1");
+      let resolvedPath = ep.path;
+      if (ep.path.includes("{action_id}")) {
+        let targetId = actionIdParam.trim() || "act-block-1";
+        try {
+          const hitlRes = await fetch("/api/hitl").then((r) => (r.ok ? r.json() : null));
+          const pending = hitlRes?.items?.find((item) => item.status === "PENDING") || hitlRes?.items?.[0];
+          if (pending && targetId === "act-block-1" && pending.action_id) {
+            targetId = pending.action_id;
+            setActionIdParam(targetId);
+          }
+        } catch {
+          // Keep user-supplied action_id
+        }
+        resolvedPath = ep.path.replace("{action_id}", encodeURIComponent(targetId));
+      }
       const opts = {
         method: ep.method.toUpperCase(),
         headers: { "Content-Type": "application/json" },
@@ -217,7 +232,9 @@ export function ApiDocsExplorer({ onNavigateHome }) {
       if (res.ok) {
         setBurstKey((k) => k + 1);
         triggerReaction("✨");
-        pushToast(`${ep.method.toUpperCase()} ${ep.path} → ${res.status} OK!`);
+        pushToast(`${ep.method.toUpperCase()} ${resolvedPath} → ${res.status} OK!`);
+      } else {
+        pushToast(`${ep.method.toUpperCase()} ${resolvedPath} → HTTP ${res.status}`);
       }
     } catch (err) {
       setResponses((prev) => ({
@@ -353,6 +370,18 @@ export function ApiDocsExplorer({ onNavigateHome }) {
                             {ep.op.description && (
                               <div className="notice" style={{ fontStyle: "italic" }}>
                                 {ep.op.description}
+                              </div>
+                            )}
+
+                            {ep.path.includes("{action_id}") && (
+                              <div style={{ marginBottom: 10 }}>
+                                <div className="api-sub-label">Path Parameter: action_id</div>
+                                <input
+                                  type="text"
+                                  value={actionIdParam}
+                                  onChange={(e) => setActionIdParam(e.target.value)}
+                                  style={{ width: "100%", maxWidth: 320 }}
+                                />
                               </div>
                             )}
 

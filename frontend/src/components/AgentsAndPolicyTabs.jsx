@@ -126,27 +126,39 @@ export function PolicyHitlTab({ data, regoSource, onHitlResolved }) {
     target_entity: "203.0.113.77",
   });
   const [simRes, setSimRes] = useState(null);
+  const [policyError, setPolicyError] = useState("");
 
   if (!data) return null;
   const ts = data.trustsoc;
 
   async function decideHitl(actionId, approved) {
-    const analystId = (analystMap[actionId] || "anuska-soc-lead").trim();
-    const res = await api.resolveHitl(actionId, {
-      approved,
-      analyst_id: analystId,
-      rationale: approved ? "Verified against F_det observables" : "Rejected by analyst",
-    });
-    onHitlResolved(res.hitl_queue);
+    setPolicyError("");
+    try {
+      const analystId = (analystMap[actionId] || "anuska-soc-lead").trim() || "anuska-soc-lead";
+      const res = await api.resolveHitl(actionId, {
+        approved,
+        analyst_id: analystId,
+        rationale: approved ? "Verified against F_det observables" : "Rejected by analyst",
+      });
+      onHitlResolved(res.resolved);
+    } catch (err) {
+      setPolicyError(err.message || "Failed to record HITL decision");
+    }
   }
 
   async function runSandboxPolicy() {
-    const out = await api.simulatePolicy(simReq);
-    setSimRes(out);
+    setPolicyError("");
+    try {
+      const out = await api.simulatePolicy(simReq);
+      setSimRes(out);
+    } catch (err) {
+      setPolicyError(err.message || "Policy simulation failed");
+    }
   }
 
   return (
     <div className="tab-stack">
+      {policyError && <div className="notice notice-err">{policyError}</div>}
       <div className="panel">
         <div className="panel-head">
           <span>
