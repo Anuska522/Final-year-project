@@ -34,7 +34,7 @@
 % Header & Footer
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\color{SlateGray}\textbf{TrustSOC} --- Literature Survey}
+\fancyhead[L]{\footnotesize\color{SlateGray}\textbf{TrustSOC} - Literature Survey}
 \fancyhead[R]{\footnotesize\color{SlateGray}AI Security \& Autonomous SOC}
 \fancyfoot[C]{\footnotesize\color{SlateGray}Page \thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -59,7 +59,7 @@
 %----------------------------------------------------------------------
 \thispagestyle{firstpage}
 \begin{center}
-  {\footnotesize\bfseries\color{AccentBlue} FINAL YEAR RESEARCH PROJECT --- LITERATURE SURVEY}\\[0.5em]
+  {\footnotesize\bfseries\color{AccentBlue} FINAL YEAR RESEARCH PROJECT - LITERATURE SURVEY}\\[0.5em]
   {\LARGE\bfseries\color{PrimaryNavy} TrustSOC: A Trust-Aware Multi-Agent AI Framework for Autonomous Cyber Threat Investigation and Policy-Constrained Secure Response}\\[0.6em]
   {\small\color{SlateGray} \textit{Research Focus: Preventing Adversarial Manipulation, Cross-Agent Contamination, and Unsafe Autonomous Decisions in AI-Powered Cybersecurity Operations}}\\[0.4em]
   {\footnotesize\color{SlateGray} December 2026}
@@ -79,7 +79,7 @@ Recent academic research from 2023 to 2026 across AI-driven Security Operations 
 \subsection{Multi-Agent AI and Governance in Security Operations Centers (SOCs)}
 \begin{enumerate}[leftmargin=1.6em, itemsep=4pt]
   \item \textbf{Hammar (2026)} \citemark{1} examines how multi-agent Large Language Model (LLM) systems automate vulnerability discovery, threat planning, and SOC workflows through specialized reasoning, code-generation, and tool-use agents. While demonstrating substantial relief against analyst alert fatigue, the work emphasizes safety and reliability challenges when autonomous agents plan and initiate mitigation actions.
-  \item \textbf{Srinivas et al. (2025)} \citemark{2} survey LLM and agentic automation across SOC workflows---including log summarization, alert triage, and asset discovery---proposing an enterprise capability maturity model and highlighting the foundational requirements for trustworthy, explainable, and safe AI deployment.
+  \item \textbf{Srinivas et al. (2025)} \citemark{2} survey LLM and agentic automation across SOC workflows - including log summarization, alert triage, and asset discovery - proposing an enterprise capability maturity model and highlighting the foundational requirements for trustworthy, explainable, and safe AI deployment.
   \item \textbf{Fatouros et al. (2026)} \citemark{3} conduct a systematic review of LLM-based cybersecurity agents, finding that centralized multi-agent orchestration consistently outperforms monolithic models on multi-step tasks, while identifying adversarial robustness (specifically log-borne prompt injection) and limited production-grade realism as persistent open problems.
   \item \textbf{Habibzadeh et al. (2026)} \citemark{4} provide a comprehensive survey mapping generative AI integration across SOC detection, investigation, and multi-agent mitigation pipelines, noting continuing limitations regarding model hallucinations, response latency, and brittle operational boundaries.
   \item \textbf{Chinnachamy (2026)} \citemark{5} introduces \textbf{X-MASIR}, an explainable multi-agent LLM incident-response framework employing specialized agents for evidence collection, Cyber Threat Intelligence (CTI) correlation, attack-path reconstruction, risk assessment, and response planning, using confidence-aware consensus to resolve inter-agent conflicts and reduce erroneous recommendations.
@@ -89,12 +89,12 @@ Recent academic research from 2023 to 2026 across AI-driven Security Operations 
 \subsection{Indirect Prompt Injection and Security Log Context Contamination}
 \begin{enumerate}[leftmargin=1.6em, itemsep=4pt, resume]
   \item \textbf{Greshake et al. (2023)} \citemark{7} formalize \textbf{Indirect Prompt Injection (IPI)}, identifying the core ``confused deputy'' vulnerability in LLM-integrated systems: because LLMs process developer instructions and untrusted external data within a shared context window, adversaries can poison external inputs to hijack downstream reasoning and tool invocations.
-  \item \textbf{Karanjai et al. (2026)} \citemark{8} directly evaluate passive prompt injection embedded in network security logs through the \textbf{LogInject} benchmark. Their experiments show that attackers can plant deceptive instructions inside log fields---or split payloads across multiple entries via \textit{context stitching}---to hide malicious activity, trigger false positives, or leak internal topology, achieving baseline attack success rates exceeding 80\% across evaluated models, with layered input/output mitigations reducing but not eliminating the vulnerability.
+  \item \textbf{Karanjai et al. (2026)} \citemark{8} directly evaluate passive prompt injection embedded in network security logs through the \textbf{LogInject} benchmark. Their experiments show that attackers can plant deceptive instructions inside log fields - or split payloads across multiple entries via \textit{context stitching} - to hide malicious activity, trigger false positives, or leak internal topology, achieving baseline attack success rates exceeding 80\% across evaluated models, with layered input/output mitigations reducing but not eliminating the vulnerability.
 \end{enumerate}
 
 \subsection{Cross-Agent Attack Propagation and Multi-Agent Contagion}
 \begin{enumerate}[leftmargin=1.6em, itemsep=4pt, resume]
-  \item \textbf{Lee et al. (2025)} \citemark{9} define \textbf{Prompt Infection}, demonstrating how adversarial instructions can self-replicate from one LLM agent to another across multi-agent ecosystems---even asynchronously via shared context or intermediate artifacts---turning a single compromised agent into a cascading workflow compromise.
+  \item \textbf{Lee et al. (2025)} \citemark{9} define \textbf{Prompt Infection}, demonstrating how adversarial instructions can self-replicate from one LLM agent to another across multi-agent ecosystems - even asynchronously via shared context or intermediate artifacts - turning a single compromised agent into a cascading workflow compromise.
   \item \textbf{Cohen et al. (2025)} \citemark{10} demonstrate \textbf{AI Worms}, zero-click self-replicating prompt payloads that hijack an initial generative AI agent and propagate laterally across connected tools, shared documents, and downstream agents.
   \item \textbf{Le et al. (2026)} \citemark{11} formulate a mathematical model of \textbf{cross-layer contagion} in multi-agent swarms using a multiplex microscopic Markov chain approach, quantifying how prompt-injection compromises spread across interconnected communication and infrastructure layers.
 \end{enumerate}

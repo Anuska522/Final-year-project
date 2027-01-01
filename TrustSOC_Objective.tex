@@ -1,4 +1,4 @@
-P \varPi \Theta \psi \omega \documentclass[11pt,a4paper]{article}
+\documentclass[11pt,a4paper]{article}
 
 \usepackage[top=0.6in, bottom=0.6in, left=0.76in, right=0.76in]{geometry}
 \usepackage{xcolor}
@@ -31,7 +31,7 @@ P \varPi \Theta \psi \omega \documentclass[11pt,a4paper]{article}
 % Header & Footer
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\color{SlateGray}\textbf{TrustSOC} --- Objectives}
+\fancyhead[L]{\footnotesize\color{SlateGray}\textbf{TrustSOC} - Objectives}
 \fancyhead[R]{\footnotesize\color{SlateGray}AI Security \& Autonomous SOC}
 \fancyfoot[C]{\footnotesize\color{SlateGray}Page \thepage}
 \renewcommand{\headrulewidth}{0.4pt}
@@ -51,7 +51,7 @@ P \varPi \Theta \psi \omega \documentclass[11pt,a4paper]{article}
 %----------------------------------------------------------------------
 \thispagestyle{firstpage}
 \begin{center}
-  {\footnotesize\bfseries\color{AccentBlue} FINAL YEAR RESEARCH PROJECT --- OBJECTIVES}\\[0.5em]
+  {\footnotesize\bfseries\color{AccentBlue} FINAL YEAR RESEARCH PROJECT - OBJECTIVES}\\[0.5em]
   {\LARGE\bfseries\color{PrimaryNavy} TrustSOC: A Trust-Aware Multi-Agent AI Framework for Autonomous Cyber Threat Investigation and Policy-Constrained Secure Response}\\[0.6em]
   {\small\color{SlateGray} \textit{Research Focus: Preventing Adversarial Manipulation, Cross-Agent Contamination, and Unsafe Autonomous Decisions in AI-Powered Cybersecurity Operations}}\\[0.4em]
   {\footnotesize\color{SlateGray} December 2026}
@@ -79,7 +79,7 @@ P \varPi \Theta \psi \omega \documentclass[11pt,a4paper]{article}
   \item \textbf{Build a Trust and Provenance Management Layer:} Attach immutable evidence identifiers, source identities, timestamps, and explicit trust labels to all ingested log records so untrusted telemetry fields remain structurally separated from trusted instructions and every analytical output remains traceable to raw evidence.
   \item \textbf{Prevent Cross-Agent Attack Propagation:} Enforce isolated agent memory and schema-validated inter-agent communication contracts with taint propagation rules, ensuring untrusted log data or compromised upstream summaries cannot escalate into executable instructions for downstream agents.
   \item \textbf{Implement Evidence-Grounded Decision Verification:} Create a deterministic verification layer requiring every high-impact analytical conclusion and recommended response action to cite verifiable supporting evidence records, flagging or rejecting unsupported or contradicted claims.
-  \item \textbf{Enforce Capability-Based Policy Control:} Integrate an independent Security Policy Enforcement Engine (e.g., Open Policy Agent) that checks agent permissions, evidence completeness, and impact severity before permitting any action---blocking forbidden operations and enforcing human-in-the-loop approval for high-impact responses.
+  \item \textbf{Enforce Capability-Based Policy Control:} Integrate an independent Security Policy Enforcement Engine (e.g., Open Policy Agent) that checks agent permissions, evidence completeness, and impact severity before permitting any action - blocking forbidden operations and enforcing human-in-the-loop approval for high-impact responses.
   \item \textbf{Construct an Adversarial Benchmark and Conduct Ablation Experiments:} Design a controlled benchmark containing benign events, genuine multi-stage attacks, single- and multi-log prompt injections, and cross-agent contamination attempts; evaluate TrustSOC against unprotected, prompt-hardened, log-filtered, and memory-isolated baselines across security metrics (Attack Success Rate, Unauthorized Action Rate) and utility/performance metrics (Threat Detection Recall, False Positive Rate, Evidence Completeness, Task Completion Rate, and Response Latency).
 \end{enumerate}
 
