@@ -167,7 +167,7 @@ export default function App() {
       );
       setRunData(data);
       if (shouldCelebrate && !data.trustsoc.attack_succeeded) {
-        celebrate("Pipeline Defended — UAR = 0!");
+        celebrate("Pipeline Defended - UAR = 0!");
       }
     } catch (err) {
       setErrorMsg(err.message || "Pipeline execution failed");

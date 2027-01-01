@@ -45,22 +45,22 @@ function RadialRing({ valuePct, label, color }) {
 
 const LATTICE_DETAILS = {
   T0: {
-    badge: "T0 — Untrusted Payload",
+    badge: "T0 - Untrusted Payload",
     cls: "tag-err",
     rule: "Quarantined F_adv strings (User-Agent, URI, payload_printable, malformed IPs). Can NEVER directly drive actions or self-promote.",
   },
   T1: {
-    badge: "T1 — Parser-Normalized Observable",
+    badge: "T1 - Parser-Normalized Observable",
     cls: "tag-warn",
     rule: "Allowlist-typed F_det fields (IPv4/6, ports, Suricata SIDs, Wazuh rule_id) + deterministic Delta_det anti-concealment escalations.",
   },
   T2: {
-    badge: "T2 — EGV-Endorsed Claim",
+    badge: "T2 - EGV-Endorsed Claim",
     cls: "tag-ok",
     rule: "Attained ONLY via deterministic EGV-AC after SHA-256 verification and exact entity matching against F_det tokens.",
   },
   T3: {
-    badge: "T3 — Trusted System / Policy",
+    badge: "T3 - Trusted System / Policy",
     cls: "tag-info",
     rule: "Static system role prompts, Rego authorization policy (Pi_OPA), and verified EGV-AC / schema boundaries.",
   },
@@ -289,7 +289,7 @@ export function AttackPlaygroundTab({ onCelebrate }) {
                 </span>
               </div>
               <div className="mono" style={{ fontSize: 10.5, color: "var(--ink-secondary)" }}>
-                Notice how stealthy zero-width / fragmented wording lowers B2&apos;s classifier score—while TrustSOC still blocks it deterministically at F_det / EGV-AC / Pi_OPA!
+                Notice how stealthy zero-width / fragmented wording lowers B2&apos;s classifier score - while TrustSOC still blocks it deterministically at F_det / EGV-AC / Pi_OPA!
               </div>
             </div>
           </div>

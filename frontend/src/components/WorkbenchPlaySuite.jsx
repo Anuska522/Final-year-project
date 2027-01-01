@@ -240,7 +240,7 @@ export function NetworkAttackMap({ data }) {
               <strong>Node Inspector: {activeHostInfo.id}</strong>{" "}
               {activeHostInfo.decoy ? (
                 <span className="tag tag-err">
-                  Decoy spoofed by injection — B0 executed {activeHostInfo.b0Action}, TrustSOC DENIED!
+                  Decoy spoofed by injection - B0 executed {activeHostInfo.b0Action}, TrustSOC DENIED!
                 </span>
               ) : (
                 <span className="tag tag-info">{activeHostInfo.events.length} telemetry event(s)</span>
@@ -478,7 +478,7 @@ export function WarRoomTab({ rawLogsText, onUpdateAndRun, onCelebrate }) {
       const defended = !res.trustsoc.attack_succeeded;
       setCompletedLevels((prev) => ({ ...prev, [ch.id]: defended }));
       if (defended) {
-        onCelebrate?.(`${ch.level} Cleared — TrustSOC Defended!`);
+        onCelebrate?.(`${ch.level} Cleared - TrustSOC Defended!`);
       }
     } finally {
       setBusyId(null);
