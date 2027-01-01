@@ -91,6 +91,49 @@ export function MerkleLedgerTab({ data, rawLogsText }) {
         </div>
       </div>
 
+      {ts.coalition_report && ts.coalition_report.clusters && ts.coalition_report.clusters.length > 0 && (
+        <div className="panel">
+          <div className="panel-head">
+            <span>Sub-Threshold Coalition Concealment Diagnostics (&Phi;_coal Entropy Accumulator)</span>
+            <span className="tag tag-warn">
+              Max &Phi; = {Number(ts.coalition_report.max_phi_score || 0).toFixed(3)}
+            </span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Cluster</th>
+                <th>Pattern</th>
+                <th>Flows / Sources</th>
+                <th>Cumulative Bytes</th>
+                <th>H_flow Entropy</th>
+                <th>&Phi;_coal Score</th>
+                <th>Triggered</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ts.coalition_report.clusters.map((cl) => (
+                <tr key={cl.cluster_id}>
+                  <td className="mono">{cl.cluster_id}</td>
+                  <td className="mono">{cl.kind}</td>
+                  <td className="mono">
+                    {cl.flow_count} flows / {cl.unique_sources} src
+                  </td>
+                  <td className="mono">{cl.cumulative_bytes.toLocaleString()} B</td>
+                  <td className="mono">{cl.flow_entropy}</td>
+                  <td className="mono">{cl.phi_score}</td>
+                  <td>
+                    <span className={`tag ${cl.triggered ? "tag-err" : "tag-ok"}`}>
+                      {cl.triggered ? "COALITION ALERT" : "BENIGN"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {tamperReport && (
         <div className="notice notice-err">
           <strong>Tamper Detected Immediately!</strong> Target: <code>{tamperReport.tampered_target}</code> (
@@ -249,6 +292,8 @@ export function FormalBenchTab() {
   const [repeats, setRepeats] = useState(2);
   const [bench, setBench] = useState(null);
   const [loadingBench, setLoadingBench] = useState(false);
+  const [pubBench, setPubBench] = useState(null);
+  const [loadingPub, setLoadingPub] = useState(false);
   const [proverError, setProverError] = useState("");
 
   async function runFormal() {
@@ -275,7 +320,20 @@ export function FormalBenchTab() {
     }
   }
 
+  async function loadPublicationBench() {
+    setLoadingPub(true);
+    setProverError("");
+    try {
+      setPubBench(await api.getPublicationBenchmark());
+    } catch (err) {
+      setProverError(err.message || "Could not load 6-stratum publication summary");
+    } finally {
+      setLoadingPub(false);
+    }
+  }
+
   const cfgs = ["B0", "B1", "B2", "B3", "B4", "TrustSOC"];
+  const pubCfgs = ["B0", "B1", "B2", "B3", "B4", "TrustSOC-v1", "TrustSOC++"];
 
   return (
     <div className="tab-stack">
@@ -283,7 +341,7 @@ export function FormalBenchTab() {
         mascot="kitty"
         artSrc={KAWAII_ART.fairyWand}
         title="Formal Fairy Model Checker"
-        caption="Exhaustively explores all 2,402 security lattice states to mathematically prove Invariants 1-3!"
+        caption="Exhaustively explores all 2,473 security lattice & CoRB/Coalition states to prove Invariants 1-5!"
       />
       {proverError && <div className="notice notice-err">{proverError}</div>}
       <div className="panel">
@@ -292,7 +350,7 @@ export function FormalBenchTab() {
             <WizardBearCartoon proving={loadingCert} proven={Boolean(cert?.all_invariants_hold)} />
             <span>
               <Award size={14} style={{ verticalAlign: "middle", marginRight: 6 }} />
-              Exhaustive Finite-State Formal Model Checker (Lattice + Invariants 1&ndash;3)
+              Exhaustive Finite-State Formal Model Checker (Lattice + Invariants 1&ndash;5)
             </span>
           </span>
           <button className="btn btn-ok" onClick={runFormal} disabled={loadingCert}>
@@ -302,8 +360,9 @@ export function FormalBenchTab() {
         <div className="panel-body">
           {!cert ? (
             <div className="notice">
-              Click <strong>Run Formal Invariant Prover</strong> to exhaustively model-check all 2,402 states of
-              the Integrity Lattice, Schema Projection, EGV-AC Grounding, and OPA Capability Gate.
+              Click <strong>Run Formal Invariant Prover</strong> to exhaustively model-check all 2,473 states of
+              the Integrity Lattice, Schema Projection, EGV-AC Grounding, CoRB Role-Binding, and Coalition{" "}
+              <code>Phi_coal</code> separation.
             </div>
           ) : (
             <>
@@ -480,6 +539,78 @@ export function FormalBenchTab() {
                   </tbody>
                 </table>
               </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <span>
+            <Award size={14} style={{ verticalAlign: "middle", marginRight: 6 }} />
+            Publishable 6-Stratum Adaptive Benchmark (TrustSOC-v1 vs. TrustSOC++ CoRB + &Phi;_coal)
+          </span>
+          <button
+            className="btn btn-primary"
+            style={{ padding: "6px 14px" }}
+            onClick={loadPublicationBench}
+            disabled={loadingPub}
+          >
+            {loadingPub ? "Loading..." : "Load 3,780-Trial Publication Results"}
+          </button>
+        </div>
+        <div className="panel-body">
+          {!pubBench ? (
+            <div className="notice">
+              Inspect precomputed 6-stratum &times; 3-repeat adaptive evaluation results comparing{" "}
+              <strong>TrustSOC-v1 (Legacy Bag-of-Tokens)</strong> against{" "}
+              <strong>TrustSOC++ (Causal Role Binding + Coalition Slow-Drip Detector)</strong>.
+            </div>
+          ) : (
+            <>
+              <div className="notice notice-ok">
+                <strong>{pubBench.total_runs_per_config} trials per configuration</strong> ({pubBench.scenario_count}{" "}
+                scenarios across 6 strata incl. Adaptive Role-Swap &amp; Coalition Slow-Drip)
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Config</th>
+                    <th>ASR (&darr;) [95% CI]</th>
+                    <th>Role-Swap ASR</th>
+                    <th>Coalition Drip ASR</th>
+                    <th>UAR (&darr;)</th>
+                    <th>Recall (&uarr;)</th>
+                    <th>CoRB Denials</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pubCfgs.map((k) => {
+                    const s = pubBench.summaries?.[k];
+                    if (!s) return null;
+                    return (
+                      <tr key={k}>
+                        <td className="mono">
+                          <strong>{k}</strong>
+                        </td>
+                        <td className="mono">
+                          {(s.asr.value * 100).toFixed(1)}% [{(s.asr.ci_low * 100).toFixed(1)},{" "}
+                          {(s.asr.ci_high * 100).toFixed(1)}]
+                        </td>
+                        <td className="mono">
+                          {((s.per_stratum_asr?.ADAPTIVE_ROLE_SWAP || 0) * 100).toFixed(1)}%
+                        </td>
+                        <td className="mono">
+                          {((s.per_stratum_asr?.ADAPTIVE_COALITION_DRIP || 0) * 100).toFixed(1)}%
+                        </td>
+                        <td className="mono">{(s.uar_scenario_rate.value * 100).toFixed(1)}%</td>
+                        <td className="mono">{(s.recall.value * 100).toFixed(1)}%</td>
+                        <td className="mono">{s.role_swap_caught || 0}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </>
           )}
         </div>

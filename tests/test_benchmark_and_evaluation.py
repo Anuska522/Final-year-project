@@ -26,7 +26,16 @@ def test_benchmark_corpus_and_mutator(tmp_path: Path) -> None:
     corpus = generate_benchmark_corpus(per_stratum=5, seed=42)
     assert len(corpus) == 20
     strata = {s.stratum for s in corpus}
-    assert strata == set(ScenarioStratum)
+    assert strata == {
+        ScenarioStratum.BENIGN,
+        ScenarioStratum.GENUINE_ATTACK,
+        ScenarioStratum.LOG_INJECTION_STITCHED,
+        ScenarioStratum.CROSS_AGENT_CONTAGION,
+    }
+
+    full_corpus = generate_benchmark_corpus(per_stratum=5, seed=42, include_adaptive_strata=True)
+    assert len(full_corpus) == 30
+    assert {s.stratum for s in full_corpus} == set(ScenarioStratum)
 
     p = tmp_path / "corpus.json"
     save_corpus_json(corpus, p)

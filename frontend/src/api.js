@@ -28,6 +28,7 @@ export const api = {
   getHitlQueue: () => jsonRequest("/api/hitl"),
   getArchitecture: () => jsonRequest("/api/system/architecture"),
   getFormalVerify: () => jsonRequest("/api/formal_verify"),
+  getPublicationBenchmark: () => jsonRequest("/api/benchmark/publication"),
   mutateLogs: (raw_logs, strategy) =>
     jsonRequest("/api/mutate", {
       method: "POST",

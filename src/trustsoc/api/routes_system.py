@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import platform
 import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from trustsoc.api.models import BenchmarkRequest
 from trustsoc.api.state import SESSION_STATE
 from trustsoc.benchmark import generate_benchmark_corpus
-from trustsoc.evaluation import run_benchmark_evaluation
+from trustsoc.evaluation import run_benchmark_evaluation, run_publication_benchmark
 
 router = APIRouter(tags=["System Telemetry, History & Benchmarks"])
 
@@ -62,9 +63,9 @@ def get_architecture_catalog() -> dict[str, Any]:
     return {
         "architecture_layers": [
             {
-                "layer": "Layer 1: Telemetry Stratification",
-                "module": "trustsoc.telemetry",
-                "guarantees": "Separates typed observables F_det [T1] from untrusted strings F_adv [T0]; computes Delta_det.",
+                "layer": "Layer 1: Telemetry Stratification & Coalition Phi_coal",
+                "module": "trustsoc.telemetry & trustsoc.coalition_detector",
+                "guarantees": "Separates F_det [T1] from F_adv [T0]; detects single-log & split slow-drip coalition anomalies.",
             },
             {
                 "layer": "Layer 2: Cryptographic Ledger",
@@ -82,14 +83,14 @@ def get_architecture_catalog() -> dict[str, Any]:
                 "guarantees": "Promotes only F_det-grounded hash-verified claims to T2; surfaces omitted Delta_det triggers.",
             },
             {
-                "layer": "Layer 5: Capability & HITL Gate (Pi_OPA)",
-                "module": "trustsoc.policy_engine + policies/trustsoc.rego",
-                "guarantees": "Enforces role caps, T2 threshold, EC==1.0, target grounding, and mandatory HITL on HIGH_IMPACT.",
+                "layer": "Layer 5: CoRB Role Binding & Pi_OPA Gate",
+                "module": "trustsoc.causal_binding & trustsoc.policy_engine",
+                "guarantees": "Prevents Role-Swap Self-DoS via causal entity-role verification, T2/EC==1.0, and mandatory HITL.",
             },
             {
-                "layer": "Layer 6: Provenance DAG & Model Checker",
+                "layer": "Layer 6: Provenance DAG & 5-Invariant Prover",
                 "module": "trustsoc.provenance_graph & trustsoc.formal_verifier",
-                "guarantees": "NetworkX T0-to-Action non-interference cut verification + 2,402-state exhaustive prover.",
+                "guarantees": "NetworkX T0-to-Action non-interference cut verification + 2,473-state exhaustive prover.",
             },
         ],
         "artifacts": artifact_files,
@@ -107,3 +108,24 @@ async def run_live_benchmark(payload: BenchmarkRequest) -> dict[str, Any]:
         return compact.model_dump(mode="json")
 
     return await asyncio.to_thread(_run)
+
+
+@router.get("/api/benchmark/publication")
+def get_publication_benchmark_summary() -> dict[str, Any]:
+    """Return precomputed 6-stratum 7-config publication benchmark, stochastic sweep, and Pareto data."""
+    summary_path = _ROOT_DIR / "artifacts" / "eval_summary.json"
+    if not summary_path.exists():
+        raise HTTPException(status_code=404, detail="Publication evaluation summary not found")
+    return json.loads(summary_path.read_text(encoding="utf-8"))
+
+
+@router.post("/api/benchmark/publication")
+async def run_live_publication_benchmark(payload: BenchmarkRequest) -> dict[str, Any]:
+    """Run live 6-stratum 7-config adaptive benchmark + stochastic & Pareto sweeps."""
+    return await asyncio.to_thread(
+        lambda: run_publication_benchmark(
+            per_stratum=min(payload.per_stratum, 30),
+            repeats=min(payload.repeats, 3),
+            base_seed=payload.seed,
+        ).model_dump(mode="json")
+    )

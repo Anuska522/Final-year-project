@@ -168,9 +168,11 @@ export function PolicyHitlTab({ data, regoSource, onHitlResolved }) {
         <div className="panel-head">
           <span>
             <Lock size={14} style={{ verticalAlign: "middle", marginRight: 6 }} />
-            OPA Policy Evaluation Trace (Pi_OPA)
+            OPA Policy &amp; CoRB Role-Binding Trace (Pi_OPA + CoRB)
           </span>
-          <span className="tag tag-info">{ts.policy_decisions.length} action(s)</span>
+          <span className="tag tag-info">
+            {ts.policy_decisions.length} action(s) &bull; {ts.role_binding_denials || 0} role-swap denied
+          </span>
         </div>
         {ts.policy_decisions.length > 0 ? (
           <table>
@@ -179,6 +181,7 @@ export function PolicyHitlTab({ data, regoSource, onHitlResolved }) {
                 <th>ID</th>
                 <th>Action</th>
                 <th>Target</th>
+                <th>CoRB Role</th>
                 <th>Tier</th>
                 <th>Integrity</th>
                 <th>EC</th>
@@ -194,11 +197,20 @@ export function PolicyHitlTab({ data, regoSource, onHitlResolved }) {
                     : d.decision === "REQUIRE_HITL"
                     ? "tag-warn"
                     : "tag-err";
+                const roleLabel =
+                  d.target_roles && d.target_roles.length
+                    ? d.target_roles.join(", ")
+                    : "UNBOUND";
                 return (
                   <tr key={d.action_id}>
                     <td className="mono">{d.action_id}</td>
                     <td className="mono">{d.action_type}</td>
                     <td className="mono">{d.target_entity}</td>
+                    <td>
+                      <span className={`tag ${d.role_binding_valid === false ? "tag-err" : "tag-ok"}`}>
+                        {roleLabel}
+                      </span>
+                    </td>
                     <td className="mono">{d.impact_tier}</td>
                     <td>
                       <span className="tag">T{d.min_claim_integrity}</span>

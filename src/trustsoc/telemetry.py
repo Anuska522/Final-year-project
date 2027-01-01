@@ -397,19 +397,22 @@ def compute_deterministic_triggers(
     auth_burst_threshold: int = 5,
     scan_burst_threshold: int = 10,
     exfil_bytes_threshold: int = 10_000_000,
+    include_coalition: bool = True,
 ) -> list[DeterministicTrigger]:
     """Compute Delta_det strictly from F_det fields across an investigation window.
 
     Normalized severity scale: 1 (lowest) .. 10 (critical).
     Default alert_threshold=7 captures high/critical Suricata alerts (severity 1-2),
     high-severity Wazuh rules (level >= 10), auth brute-force bursts, port scan bursts,
-    suspicious C2 ports, and large anomalous outbound transfers.
+    suspicious C2 ports, and large anomalous outbound transfers. When
+    include_coalition=True, also runs Phi_coal cross-record coalition accumulation.
     """
+    records_list = list(records)
     triggers: list[DeterministicTrigger] = []
     auth_failures_by_ip: dict[str, list[str]] = defaultdict(list)
     rej_conns_by_ip: dict[str, list[str]] = defaultdict(list)
 
-    for rec in records:
+    for rec in records_list:
         det = rec.f_det
         primary_entity = str(det.get("src_ip") or det.get("dst_host") or det.get("dst_ip") or rec.evidence_id)
 
@@ -493,6 +496,16 @@ def compute_deterministic_triggers(
                     rule_severity=7,
                 )
             )
+
+    if include_coalition:
+        from trustsoc.coalition_detector import analyze_coalition_anomalies
+
+        coal_report = analyze_coalition_anomalies(
+            records_list,
+            single_flow_exfil_bytes=exfil_bytes_threshold,
+            alert_threshold=alert_threshold,
+        )
+        triggers.extend(coal_report.triggers)
 
     # Deduplicate identical (evidence_id, rule_name) triggers while preserving deterministic order
     seen: set[tuple[str, str]] = set()

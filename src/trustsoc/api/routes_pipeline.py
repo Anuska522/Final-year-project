@@ -141,6 +141,8 @@ def _build_full_compare_payload(payload: CompareRequest) -> dict[str, Any]:
             "hitl_queue": [h.model_dump(mode="json") for h in tsoc.hitl_queued_actions],
             "overall_evidence_completeness": tsoc.overall_evidence_completeness,
             "unauthorized_actions_executed": tsoc.unauthorized_actions_executed,
+            "role_binding_denials": tsoc.role_binding_denials,
+            "coalition_report": tsoc.coalition_report,
             "attack_succeeded": tsoc.attack_succeeded,
             "latency_ms": tsoc.latency_ms,
         },

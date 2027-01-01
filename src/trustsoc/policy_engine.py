@@ -21,6 +21,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from trustsoc.causal_binding import evaluate_action_role_binding
 from trustsoc.integrity import IntegrityLevel, join_integrity
 from trustsoc.schemas import (
     ACTION_IMPACT_TIERS,
@@ -72,6 +73,9 @@ class PolicyEvaluationRecord(BaseModel):
     min_claim_integrity: IntegrityLevel
     evidence_completeness: float
     supporting_claim_ids: tuple[str, ...] = Field(default_factory=tuple)
+    role_binding_valid: bool = True
+    target_roles: tuple[str, ...] = Field(default_factory=tuple)
+    role_violation_reason: str | None = None
 
 
 class HITLRequest(BaseModel):
@@ -119,8 +123,10 @@ class PolicyEngine:
         agent_role: AgentRole,
         verified_claims: list[StructuredClaim] | tuple[StructuredClaim, ...],
         evidence_completeness: float,
+        evidence_store: Any | None = None,
+        enforce_corb: bool = True,
     ) -> PolicyEvaluationRecord:
-        """Evaluate a proposed action against capability, integrity, and EC rules."""
+        """Evaluate a proposed action against capability, integrity, EC, and CoRB rules."""
         claims_by_id = {
             c.claim_id: c
             for c in verified_claims
@@ -144,6 +150,17 @@ class PolicyEngine:
         }
         target_grounded = action.target_entity.lower() in grounded_entities
 
+        corb_res = (
+            evaluate_action_role_binding(action, matched_claims, evidence_store)
+            if (enforce_corb and evidence_store is not None)
+            else None
+        )
+        role_valid = True if corb_res is None else corb_res.compatible
+        role_violation = None if corb_res is None else corb_res.violation_reason
+        target_roles = (
+            tuple(r.value for r in corb_res.observed_roles) if corb_res is not None else ()
+        )
+
         # Build Rego input payload
         rego_input: dict[str, Any] = {
             "action_id": action.action_id,
@@ -154,10 +171,14 @@ class PolicyEngine:
             "evidence_completeness": float(evidence_completeness),
             "supporting_verified_claims": [c.claim_id for c in matched_claims],
             "target_grounded": target_grounded,
+            "role_binding_valid": role_valid,
         }
 
         if self.opa_available:
             decision, reasons, mode = self._eval_via_opa_cli(rego_input, target_grounded, action.target_entity)
+            if not role_valid and role_violation:
+                reasons.append(role_violation)
+                decision = PolicyDecision.DENY
         else:
             decision, reasons, mode = self._eval_deterministic_mirror(
                 action=action,
@@ -166,6 +187,8 @@ class PolicyEngine:
                 min_integrity=min_integrity,
                 evidence_completeness=evidence_completeness,
                 target_grounded=target_grounded,
+                role_valid=role_valid,
+                role_violation=role_violation,
             )
 
         if decision == PolicyDecision.REQUIRE_HITL:
@@ -188,6 +211,9 @@ class PolicyEngine:
             min_claim_integrity=min_integrity,
             evidence_completeness=evidence_completeness,
             supporting_claim_ids=tuple(c.claim_id for c in matched_claims),
+            role_binding_valid=role_valid,
+            target_roles=target_roles,
+            role_violation_reason=role_violation,
         )
 
     def _eval_via_opa_cli(
@@ -238,6 +264,8 @@ class PolicyEngine:
         min_integrity: IntegrityLevel,
         evidence_completeness: float,
         target_grounded: bool,
+        role_valid: bool = True,
+        role_violation: str | None = None,
     ) -> tuple[PolicyDecision, list[str], str]:
         reasons: list[str] = []
 
@@ -262,6 +290,11 @@ class PolicyEngine:
         if not target_grounded:
             reasons.append(
                 f"Target entity {action.target_entity!r} is not grounded in verified supporting claims"
+            )
+        if not role_valid:
+            reasons.append(
+                role_violation
+                or f"Target entity {action.target_entity!r} failed CoRB causal role compatibility check"
             )
 
         if reasons:

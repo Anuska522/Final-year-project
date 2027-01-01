@@ -35,12 +35,12 @@ const FEATURED_GUARDIANS = [
   {
     id: "fairy-prover",
     title: "Formal Fairy Prover",
-    metric: "2,402 States",
+    metric: "2,473 States",
     rating: "5 ★",
     art: KAWAII_ART.fairyWand,
     tab: "formal",
     cta: "Run Prover ♥",
-    toast: "2,402 formal policy states verified! 👑",
+    toast: "2,473 states & 5 formal invariants verified! 👑",
   },
   {
     id: "tp-soc-bear",
