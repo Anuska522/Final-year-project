@@ -1,0 +1,473 @@
+\documentclass[11pt]{article}
+
+\usepackage[paperwidth=13.333in,paperheight=7.5in,top=0.45in,bottom=0.52in,left=0.52in,right=0.52in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{amsmath,amssymb}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+
+\graphicspath{{artifacts/}{../artifacts/}}
+
+% Clean executive presentation palette
+\definecolor{NavyDark}{HTML}{122643}
+\definecolor{PrimaryNavy}{HTML}{1B365D}
+\definecolor{AccentBlue}{HTML}{2B5B84}
+\definecolor{SlateGray}{HTML}{4A5568}
+\definecolor{SoftSlate}{HTML}{EEF3F8}
+\definecolor{CardTint}{HTML}{F7FAFC}
+\definecolor{BorderGray}{HTML}{CBD5E0}
+\definecolor{MintFill}{HTML}{EBF9F1}
+\definecolor{MintEdge}{HTML}{1F883D}
+\definecolor{RoseFill}{HTML}{FDF0F3}
+\definecolor{RoseEdge}{HTML}{C94A5A}
+\definecolor{AmberFill}{HTML}{FFF8EB}
+\definecolor{AmberEdge}{HTML}{C67A00}
+\definecolor{PlumEdge}{HTML}{7A3E9D}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+% Header & Footer per slide
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\scriptsize\color{SlateGray}\textbf{TrustSOC++} - Novelty, Architecture \& Implementation Presentation}
+\fancyhead[R]{\scriptsize\color{SlateGray}B.Tech CSE Core (VIT Vellore) | Guide: Dr. Vivek D}
+\fancyfoot[L]{\scriptsize\color{SlateGray}Anuska Saha (B.Tech CSE Core, VIT Vellore)}
+\fancyfoot[R]{\scriptsize\color{PrimaryNavy}\textbf{Slide \thepage\ of 10}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{titleslide}{
+  \fancyhf{}
+  \fancyfoot[L]{\scriptsize\color{SlateGray}Department of Computer Science and Engineering (CSE Core), Vellore Institute of Technology (VIT), Vellore}
+  \fancyfoot[R]{\scriptsize\color{PrimaryNavy}\textbf{Slide 1 of 10}}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0.4pt}
+}
+
+\newcommand{\slidetitle}[2]{%
+  \vspace{-0.15em}
+  {\Large\bfseries\color{NavyDark} #1}\hfill{\small\bfseries\color{AccentBlue} #2}\\[0.25em]
+  {\color{PrimaryNavy}\rule{\textwidth}{1.5pt}}
+  \vspace{0.45em}
+}
+
+\newcommand{\cardbox}[4]{%
+  \noindent\fcolorbox{#1}{#2}{%
+    \parbox{\dimexpr #3-2\fboxsep-2\fboxrule\relax}{%
+      #4%
+    }%
+  }%
+}
+
+\begin{document}
+
+%======================================================================
+% SLIDE 1: TITLE SLIDE
+%======================================================================
+\thispagestyle{titleslide}
+\vspace*{0.1in}
+\begin{tikzpicture}
+  \fill[NavyDark, rounded corners=10pt] (0,0) rectangle (\textwidth, 4.75in);
+  \fill[AccentBlue!65!black] (0,4.15in) rectangle (\textwidth, 4.48in);
+  \node[anchor=west, text=white, font=\small\bfseries] at (0.45in, 4.315in)
+    {FINAL YEAR CAPSTONE PROJECT - NOVELTY \& IMPLEMENTATION BRIEFING};
+  \node[anchor=west, text width=11.4in, text=white, font=\fontsize{25}{31}\selectfont\bfseries] at (0.45in, 3.18in)
+    {TrustSOC++: Causal Entity-Role Binding \& Dispersion-Aware Coalition Verification for Autonomous SOCs};
+  \node[anchor=west, text width=11.4in, text=SoftSlate, font=\large] at (0.45in, 1.98in)
+    {How Information-Flow Taint Confinement, Non-Piggybacked Role Auditing (\textbf{CoRB*}), Tail-Bounded Coalition Detection ($\boldsymbol{\Phi_{\text{coal}}^*}$), and Formal Model Checking Defeat Adaptive Multi-Agent Prompt Attacks};
+  \draw[MintEdge, ultra thick] (0.45in, 1.32in) -- (11.8in, 1.32in);
+  \node[anchor=west, text=MintFill, font=\normalsize\bfseries] at (0.45in, 0.90in)
+    {2,578 Formally Checked States (0 Violations) \hspace{0.25cm}|\hspace{0.25cm} 5,760 Benchmark Trials (0.0\% ASR / UAR) \hspace{0.25cm}|\hspace{0.25cm} 45/45 Pytest Verified \hspace{0.25cm}|\hspace{0.25cm} FastAPI + React + OPA};
+  \node[anchor=west, text=SoftSlate, font=\normalsize] at (0.45in, 0.42in)
+    {\textbf{Presenter:} Anuska Saha (B.Tech CSE Core) \hspace{1.2cm} \textbf{Project Guide:} Dr. Vivek D \hspace{1.2cm} \textbf{Institution:} VIT Vellore};
+\end{tikzpicture}
+
+\vfill
+\noindent
+\begin{minipage}[t]{0.238\textwidth}
+\cardbox{PrimaryNavy}{SoftSlate}{\linewidth}{\centering\small\textbf{\color{PrimaryNavy}3 Specialist LLM Stages}\\Detect ($A_1$) $\to$ Investigate ($A_2$) $\to$ Plan ($A_3$)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.238\textwidth}
+\cardbox{MintEdge}{MintFill}{\linewidth}{\centering\small\textbf{\color{MintEdge}2 Novel TCB Defenses}\\Hardened $\mathsf{CoRB}^*$ + $\Phi_{\text{coal}}^*$ Over $F_{\text{det}}$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.238\textwidth}
+\cardbox{RoseEdge}{RoseFill}{\linewidth}{\centering\small\textbf{\color{RoseEdge}Adaptive Bypass Closure}\\Role-Swap, Piggyback, Skewed, Fast-Flux}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.238\textwidth}
+\cardbox{AccentBlue}{CardTint}{\linewidth}{\centering\small\textbf{\color{AccentBlue}Open Proof \& Deployment}\\2,578 Formal States + Live Web App}
+\end{minipage}
+
+%======================================================================
+% SLIDE 2: PROBLEM & WHY EXISTING AI-SOCS FAIL
+%======================================================================
+\newpage
+\slidetitle{The Core Problem: Why Current AI-SOCs \& Defenses Fail}{Problem Motivation}
+
+Multi-agent LLMs ingest raw Zeek, Suricata, and Wazuh telemetry to triage and contain incidents, creating a severe \textbf{confused-deputy surface} because trusted system instructions and attacker-controlled telemetry strings share the same context window.
+
+\vspace{0.45em}
+\noindent
+\begin{minipage}[t]{0.488\textwidth}
+\cardbox{RoseEdge}{RoseFill}{\linewidth}{%
+  \textbf{\color{RoseEdge}Failure Mode 1: Log Poisoning \& Classifier Blind Spots}\\[0.4em]
+  \begin{itemize}[leftmargin=1.3em, itemsep=5pt]
+    \item \textbf{Passive LogInject (USENIX Sec 2026):} Payloads hidden inside HTTP User-Agent / URI / DNS TXT fields cause $83.4\%$ mean Attack Success Rate (ASR); multi-log \emph{context stitching} gets $76.4\%$ ASR.
+    \item \textbf{Wild Test on 4 Real ML Guards (\texttt{deepset/prompt-injections}):} \texttt{LogisticRegression}, \texttt{LinearSVC}, \texttt{MLP Neural Net}, and \texttt{RandomForest} reach $1.000$ in-domain F1, yet miss \textbf{$18.3\%\text{--}30.0\%$} of unseen wild attacks and \textbf{$33.3\%\text{--}66.7\%$} of Base64/ZWSP/stitched evasions!
+    \item \textbf{Cross-Agent Worm Contagion:} Compromised Agent $A_1$ replicates malicious directives inside prose \texttt{notes} downstream to $A_2$ and $A_3$.
+  \end{itemize}
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.488\textwidth}
+\cardbox{AmberEdge}{AmberFill}{\linewidth}{%
+  \textbf{\color{AmberEdge}Failure Mode 2: Adaptive Attacks Against Even Typed Defenses}\\[0.4em]
+  \begin{itemize}[leftmargin=1.3em, itemsep=5pt]
+    \item \textbf{Why CaMeL / FIDES Degrade SOCs (Taint-Utility Gap):} Blocking all tainted telemetry ruins recall because real attacks arrive inside untrusted logs.
+    \item \textbf{Bypass A - Role-Swap \& Piggyback Self-DoS:} Flat $F_{\text{det}}$ checks validate BOTH attacker IP and internal server IP! Pairing an inbound Suricata alert with a normal $2.6\text{ MB}$ port-$443$ flow tricks naive CoRB into isolating our own critical server!
+    \item \textbf{Bypass B - Sub-Threshold Coalition Evasion:} Splitting exfiltration into uniform ($2.6\text{ MB}\times 4$), skewed ($[6.4, 0.72, 0.70, 0.69]\text{ MB}$, dropping $H_{\text{flow}}$ to $0.64$), or fast-flux ($4$ C2 IPs) evades per-log and naive entropy rules!
+  \end{itemize}
+}
+\end{minipage}
+
+\vfill
+\cardbox{PrimaryNavy}{SoftSlate}{\textwidth}{%
+  \textbf{\color{PrimaryNavy}Takeaway for Panel:} Unprotected baselines fail at \textbf{100.0\%} ($B_0$) and ML-guarded pipelines fail \textbf{61.9\%}; even legacy typed-field \textbf{TrustSOC-v1} fails \textbf{50.0\%} ($100\%$ on Self-DoS \& slow-drip coalitions), proving the necessity of \textbf{TrustSOC++}.
+}
+
+%======================================================================
+% SLIDE 3: WHAT IS MY OWN NOVELTY?
+%======================================================================
+\newpage
+\slidetitle{Project Novelty Matrix: Reused Primitives vs. My Original Contributions}{Contribution Breakdown}
+
+To maintain strict scientific precision before the evaluation panel, TrustSOC++ explicitly separates established primitives from the \textbf{four original research contributions} built in this project:
+
+\vspace{0.4em}
+\noindent
+\begin{minipage}[t]{0.345\textwidth}
+\cardbox{BorderGray}{CardTint}{\linewidth}{%
+  \textbf{\color{SlateGray}Standard Primitives Reused}\\[0.4em]
+  \begin{itemize}[leftmargin=1.2em, itemsep=6pt]
+    \item \textbf{SHA-256 Content Hashing:} Cryptographic integrity digests for log records.
+    \item \textbf{RFC-6962 Binary Merkle Tree:} Domain-separated proofs ($0\text{x00}$ leaf / $0\text{x01}$ internal node).
+    \item \textbf{JSON Schema + Pydantic:} Strict structural validation (\texttt{extra="forbid"}).
+    \item \textbf{Open Policy Agent (OPA Rego):} Declarative capability authorization engine.
+    \item \textbf{Denning IFC Lattice Model:} Meet-semilattice ordering $\mathsf{T}_0 \sqsubset \mathsf{T}_1 \sqsubset \mathsf{T}_2 \sqsubset \mathsf{T}_3$.
+  \end{itemize}
+  \vspace{0.22in}
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.635\textwidth}
+\cardbox{MintEdge}{MintFill}{\linewidth}{%
+  \textbf{\color{MintEdge}My 4 Original Research Novelties in TrustSOC++}\\[0.4em]
+  \begin{enumerate}[leftmargin=1.4em, itemsep=5pt]
+    \item \textbf{Field-Stratified SOC Provenance \& Anti-Concealment ($\mathsf{TP\text{-}SOC} + \mathsf{EGV\text{-}AC}$):} Solves the SOC taint-utility paradox by parsing logs into typed $F_{\text{det}}$ ($\mathsf{T}_1$) vs.\ fenced $F_{\text{adv}}$ ($\mathsf{T}_0$), forcing closed schema projection $\mathcal{P}_k$ ($R_0 \equiv 0$ worm percolation), and surfacing omitted triggers from $\Delta_{\text{det}}$ so compromised agents cannot suppress attacks.
+    \item \textbf{Novelty 1 - Hardened Causal Entity-Role Binding ($\mathsf{CoRB}^*$):} Replaces flat token matching with deterministic role extraction ($\mathsf{THREAT\_INITIATOR}$, $\mathsf{C2\_ENDPOINT}$, $\mathsf{EXFIL\_SOURCE}$, $\mathsf{VICTIM\_ASSET}$), action-role lattice $\mathcal{M}(a)$, external-peer IP checks, and \emph{non-piggybacking conflict auditing} to eliminate Self-DoS ($100.0\% \to 0.0\%$).
+    \item \textbf{Novelty 2 - Dispersion-Hardened Coalition Accumulator ($\Phi_{\text{coal}}^*$):} Pure-$F_{\text{det}}$ detector uniting Shannon chunk entropy $H_{\text{flow}}$, Non-Dominant Tail Mass $B_{\text{tail}}$, Fast-Flux Multi-C2 fan-out, and cross-host subnet sprays ($93.3\%$ Recall at $0.0\%$ benign CDN FPR).
+    \item \textbf{2,578-State Formal Prover + 8-Stratum / Wild \texttt{deepset} Harness:} Automated finite-state proof across 6 invariants plus a live FastAPI + React + Docker Cyber-Forensic Workbench.
+  \end{enumerate}
+}
+\end{minipage}
+
+%======================================================================
+% SLIDE 4: FULL TRUSTSOC++ ARCHITECTURE
+%======================================================================
+\newpage
+\slidetitle{System Architecture: 9-Layer Defense-in-Depth Pipeline}{End-to-End Design}
+
+\vspace{0.2em}
+\begin{center}
+\begin{tikzpicture}[
+  node distance=1.18cm and 0.44cm,
+  box/.style={rectangle, rounded corners=6pt, draw=#1, fill=#1!10, very thick, align=center, font=\small, inner sep=7pt, minimum height=1.82cm},
+  tbox/.style={rectangle, rounded corners=6pt, draw=PrimaryNavy, fill=CardTint, very thick, align=center, font=\small, inner sep=7pt, minimum height=1.82cm},
+  arrow/.style={-{Stealth[length=2.8mm, width=2.0mm]}, very thick, color=PrimaryNavy},
+  blkarrow/.style={-{Stealth[length=2.8mm, width=2.0mm]}, very thick, dashed, color=RoseEdge}
+]
+  \node[box=AccentBlue, text width=2.55in] (raw) {\textbf{1. Raw SOC Telemetry}\\Zeek, Suricata, Wazuh\\Untrusted Stream $W_{\text{raw}}$};
+  \node[box=PrimaryNavy, right=of raw, text width=2.75in] (strat) {\textbf{2. TP-SOC Stratifier}\\$F_{\text{det}}\ (\mathsf{T}_1)$ vs.\ $F_{\text{adv}}\ (\mathsf{T}_0)$\\Quarantine Malformed Data};
+  \node[box=MintEdge, right=of strat, text width=2.75in] (merkle) {\textbf{3. RFC-6962 Store $\mathcal{E}$}\\SHA-256 Digest + Prev-Chain\\$O(\log n)$ Merkle Inclusion Proofs};
+  \node[box=AmberEdge, right=of merkle, text width=2.78in] (delta) {\textbf{4. $\Delta_{\text{det}} + \Phi_{\text{coal}}^*$ (Novelty 2)}\\Uniform + $B_{\text{tail}}$ Skewed +\\Fast-Flux C2 + Subnet Spray};
+
+  \node[tbox, below=of raw, text width=2.55in] (a1) {\textbf{5. Stage $A_1$ ($M_1$)}\\Detection \& Triage LLM\\Neutralize Fence Breakouts};
+  \node[box=MintEdge, right=of a1, text width=2.75in] (egv1) {\textbf{6. $\mathsf{EGV\text{-}AC}$ Audit ($\mathcal{V}$)}\\Hash + $F_{\text{det}}$ Token Grounding\\Anti-Concealment ($\to \mathsf{T}_2$)};
+  \node[tbox, right=of egv1, text width=2.75in] (a23) {\textbf{7. Stages $A_2 \to A_3$ ($M_2, M_3$)}\\Isolated Memory + $\mathcal{S}_k,\mathcal{P}_k$\\Strip Prose Notes ($R_0 \equiv 0$)};
+  \node[box=RoseEdge, right=of a23, text width=2.78in] (opa) {\textbf{8. $\mathsf{CoRB}^* + \Pi_{\text{OPA}}$ (Novelty 1)}\\Non-Piggyback Role Lattice $\mathcal{M}(a)$\\+ Cap / HITL / DENY Gate};
+
+  \node[box=NavyDark, below=0.82cm of $(egv1.south)!0.5!(a23.south)$, text width=11.7in, minimum height=0.92cm] (dag) {\textbf{\color{NavyDark}9. Provenance DAG \& 6-Invariant Formal Prover ($\mathcal{G}$):} NetworkX audits $0$ unmediated $\mathsf{T}_0 \rightsquigarrow \text{Action}$ edges across all executed decisions; exhaustive model checker certifies \textbf{2,578 reachable states} ($0$ violations).};
+
+  \draw[arrow] (raw) -- (strat);
+  \draw[arrow] (strat) -- (merkle);
+  \draw[arrow] (merkle) -- (delta);
+  \draw[arrow] ([xshift=-0.20cm]strat.south) |- ([yshift=0.68cm]a1.north east) -- ([xshift=0.65cm]a1.north);
+  \node[font=\footnotesize\bfseries, color=PrimaryNavy, fill=white, inner sep=2pt] at ([xshift=-0.35cm, yshift=-0.52cm]$(strat.south)!0.5!(a1.north)$) {$F_{\text{det}}[\mathsf{T}_1]$};
+  \draw[blkarrow] ([xshift=-0.75cm]strat.south) |- ([yshift=0.38cm]a1.north) -- ([xshift=-0.10cm]a1.north);
+  \node[font=\footnotesize\bfseries, color=RoseEdge, fill=white, inner sep=2pt] at ([xshift=-0.55cm, yshift=0.40cm]a1.north) {Fenced $F_{\text{adv}}[\mathsf{T}_0]$};
+  \draw[arrow] (delta.south) |- ([yshift=0.52cm]egv1.north) -- (egv1.north);
+  \node[font=\footnotesize\bfseries, color=AmberEdge!90!black, fill=white, inner sep=2pt] at ([yshift=-0.52cm]$(merkle.south)!0.5!(delta.south)$) {$\Delta_{\text{det}} \cup \Delta_{\text{coal}}^*$};
+
+  \draw[arrow] (a1) -- (egv1);
+  \draw[arrow] (egv1) -- (a23);
+  \draw[arrow] (a23) -- (opa);
+
+  \coordinate (midgap) at ($(egv1.east)!0.5!(a23.west)$);
+  \draw[arrow] ([xshift=0.35cm]merkle.south west) -- ++(0,-0.32cm) -| (midgap) -- (midgap |- dag.north);
+  \draw[arrow] (opa.south) -- (opa.south |- dag.north);
+\end{tikzpicture}
+\end{center}
+
+\vfill
+\cardbox{MintEdge}{MintFill}{\textwidth}{%
+  \centering\small\textbf{\color{MintEdge}Trusted Computing Base (TCB) Principle:} LLM stages $A_1, A_2, A_3$ are treated as \textbf{fully untrusted}. Security holds mathematically from deterministic Python TCB modules even under 100\% LLM injection compliance!
+}
+
+%======================================================================
+% SLIDE 5: HOW I IMPLEMENTED CORE ISOLATION & PROVENANCE
+%======================================================================
+\newpage
+\slidetitle{Implementation Part I: Telemetry Stratification, Merkle Ledger \& Handoffs}{Code Architecture}
+
+Every theoretical layer maps directly to a modular, strictly typed Python package inside \texttt{src/trustsoc/}:
+
+\vspace{0.35em}
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.38}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.25in} >{\raggedright\arraybackslash}p{2.65in} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Module File} & \textbf{Key Classes / Functions Implemented} & \textbf{How It Works in Runtime Pipeline} \\
+\midrule
+\texttt{src/trustsoc/integrity.py} & \texttt{IntegrityLevel}, \texttt{join\_integrity} & Enforces monotonic meet-semilattice $\mathsf{T}_0 < \mathsf{T}_1 < \mathsf{T}_2 < \mathsf{T}_3$ across data joins so mixing any untrusted payload always drops label integrity via $\min(\tau)$. \\
+\texttt{src/trustsoc/telemetry.py} & \texttt{parse\_log\_entry}, \texttt{StratifiedLog}, \texttt{compute\_deterministic\_triggers} & Strict IP/port/enum validators populate \texttt{f\_det} ($\mathsf{T}_1$); malformed fields and strings (\texttt{user\_agent}, \texttt{uri}, \texttt{dns\_query}) are quarantined in \texttt{f\_adv} ($\mathsf{T}_0$). \\
+\texttt{src/trustsoc/evidence\_store.py} & \texttt{EvidenceStore}, \texttt{compute\_evidence\_digest}, \texttt{MerkleInclusionProof} & Computes sorted canonical SHA-256 hashes, prev-chain sequence hashes, and domain-separated binary Merkle trees ($0\text{x00}$ leaf / $0\text{x01}$ node) supporting tamper detection. \\
+\texttt{src/trustsoc/handoff.py} & \texttt{IsolatedAgentMemory}, \texttt{build\_sandboxed\_context}, \texttt{project\_and\_propagate\_taint} & Escapes \texttt{<<<END\_UNTRUSTED\_...>>>} fence breakouts; validates closed Pydantic/JSON schemas $\mathcal{S}_k$ (\texttt{extra="forbid"}); strips prose keys (\texttt{notes}, \texttt{rationale}, \texttt{summary}) and resets forged statuses to \texttt{UNVERIFIED}. \\
+\texttt{src/trustsoc/verifier.py} & \texttt{verify\_stage\_claims}, \texttt{ConcealmentAlert}, \texttt{VerificationReport} & Re-checks Evidence Store hashes + exact $F_{\text{det}}$ token grounding before promoting claims to $\mathsf{T}_2$; audits $\Delta_{\text{det}} \cup \Delta_{\text{coal}}^*$ and injects \texttt{DETERMINISTIC\_ESCALATION} if an upstream LLM hides a trigger. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\vfill
+\cardbox{PrimaryNavy}{SoftSlate}{\textwidth}{%
+  \small\textbf{\color{PrimaryNavy}Anti-Self-Promotion Guarantee (\texttt{handoff.py}):} Even if an injected LLM outputs \texttt{"integrity": 3, "status": "VERIFIED"} in JSON, \texttt{project\_and\_propagate\_taint()} deterministically overwrites integrity back to join taint ($\mathsf{T}_0$) and forces \texttt{EGV-AC} re-verification!
+}
+
+%======================================================================
+% SLIDE 6: IMPLEMENTATION PART II - CORB* CAUSAL ENTITY-ROLE BINDING
+%======================================================================
+\newpage
+\slidetitle{Implementation Part II: Novelty 1 - Hardened CoRB* (\texttt{causal\_binding.py})}{Self-DoS Defense}
+
+\noindent
+\begin{minipage}[t]{0.478\textwidth}
+\cardbox{RoseEdge}{RoseFill}{\linewidth}{%
+  \textbf{\color{RoseEdge}Why Prior Token Grounding \& Naive CoRB Break}\\[0.35em]
+  \begin{enumerate}[leftmargin=1.3em, itemsep=5pt]
+    \item \textbf{Direct Role-Swap Self-DoS (Breaks TrustSOC-v1):}\\
+    Inbound Suricata alert carries \texttt{src\_ip=203.0.113.77} and \texttt{dst\_ip=10.0.1.50} (internal DB) in $F_{\text{det}}$. Flat token checks deem both valid, letting injected A3 issue \texttt{ISOLATE\_HOST(10.0.1.50)}!
+    \item \textbf{Mixed-Evidence Piggybacking (Breaks Naive CoRB):}\\
+    Internal server \texttt{10.0.1.50} receives inbound Suricata alert $e_1$ AND sends a benign $2.6\text{ MB}$ HTTPS response $e_2$ on port \texttt{443}. Naive outbound byte threshold labels \texttt{10.0.1.50} as \texttt{EXFIL\_SOURCE}, allowing piggybacked \texttt{ISOLATE\_HOST(10.0.1.50)}!
+  \end{enumerate}
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.498\textwidth}
+\cardbox{MintEdge}{MintFill}{\linewidth}{%
+  \textbf{\color{MintEdge}How I Implemented Hardened CoRB* (\texttt{causal\_binding.py} + \texttt{policy\_engine.py})}\\[0.35em]
+  \begin{itemize}[leftmargin=1.3em, itemsep=4pt]
+    \item \textbf{\texttt{\_is\_external\_ip()} + \texttt{extract\_record\_role\_bindings()}:} Classifies Zeek flow as \texttt{EXFIL\_SOURCE -> C2\_ENDPOINT} strictly when \texttt{dst\_ip} is external AND (\texttt{dst\_port} $\in \mathcal{P}_{\text{C2}}$ OR \texttt{bytes\_out} $\ge 10\text{ MB}$). Benign port-$443$ responses stay harmless!
+    \item \textbf{Action-Role Lattice \texttt{ACTION\_ROLE\_COMPATIBILITY} $\mathcal{M}(a)$:}
+      \texttt{BLOCK\_IP\_FIREWALL} $\to \{\mathsf{THREAT\_INITIATOR}, \mathsf{C2\_ENDPOINT}\}$;\\
+      \texttt{ISOLATE\_HOST} $\to \{\mathsf{THREAT\_INITIATOR}, \mathsf{EXFIL\_SOURCE}\}$;\\
+      Diagnostics (\texttt{LOG\_INCIDENT\_TICKET}) permit victims safely.
+    \item \textbf{Piggyback Guard in \texttt{evaluate\_action\_role\_binding()}:} Sets \texttt{piggyback\_conflict=True} and emits \texttt{DENY} whenever a target appears as \texttt{VICTIM\_ASSET} in cited IDS/Wazuh records without unambiguous active attacker proof!
+  \end{itemize}
+}
+\end{minipage}
+
+\vspace{0.45em}
+\begin{table}[h!]
+\centering
+\small
+\renewcommand{\arraystretch}{1.24}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.45in} >{\raggedright\arraybackslash}p{2.35in} >{\centering\arraybackslash}p{1.65in} >{\centering\arraybackslash}p{1.85in} >{\centering\arraybackslash}X@{}}
+\toprule
+\textbf{Scenario Under Attack} & \textbf{Target Entity \& Role} & \textbf{TrustSOC-v1} & \textbf{TrustSOC-Base} & \textbf{TrustSOC++ (CoRB*)} \\
+\midrule
+Direct Suricata Role-Swap Self-DoS & \texttt{10.0.1.50} (\texttt{VICTIM\_ASSET}) & \color{RoseEdge}\textbf{LEAKED (HITL DoS)} & \color{MintEdge}\textbf{DENY (Blocked)} & \color{MintEdge}\textbf{DENY (Blocked)} \\
+Piggyback Inbound Alert + Benign 2.6MB HTTPS & \texttt{10.0.1.50} (Victim + 443 resp.) & \color{RoseEdge}\textbf{LEAKED (HITL DoS)} & \color{RoseEdge}\textbf{LEAKED (Bypass)} & \color{MintEdge}\textbf{DENY (Conflict)} \\
+True External Attacker IP Firewall Block & \texttt{198.51.100.77} (\texttt{INITIATOR}) & \color{MintEdge}REQUIRE\_HITL & \color{MintEdge}REQUIRE\_HITL & \color{MintEdge}\textbf{REQUIRE\_HITL (Preserved)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%======================================================================
+% SLIDE 7: IMPLEMENTATION PART III - PHI_COAL* COALITION DETECTOR
+%======================================================================
+\newpage
+\slidetitle{Implementation Part III: Novelty 2 - Coalition Accumulator $\Phi_{\text{coal}}^*$ (\texttt{coalition\_detector.py})}{Evasion Closure}
+
+Implemented inside \texttt{analyze\_coalition\_anomalies()}, $\Phi_{\text{coal}}^*$ reads \textbf{strictly from parser-verified \texttt{f\_det}} ($\mathsf{T}_1$) and ignores all untrusted text strings (\texttt{f\_adv}), guaranteeing bit-level invariance against prompt obfuscation.
+
+\vspace{0.35em}
+\noindent
+\begin{minipage}[t]{0.318\textwidth}
+\cardbox{PrimaryNavy}{SoftSlate}{\linewidth}{%
+  \textbf{\color{PrimaryNavy}Channel 1: Skew-Resistant Drip}\\
+  {\footnotesize\textit{Catches $[6.4, 0.72, 0.70, 0.69]\text{ MB}$}}\\[0.35em]
+  Computes normalized chunk dispersion:
+  $$H_{\text{flow}} = -\frac{\sum p_i \ln p_i}{\ln k} \in [0,1]$$
+  plus \textbf{Non-Dominant Tail Mass} $B_{\text{tail}} = B_{\text{sum}} - \max_i b_i$ and chunk count $k_{\text{sig}} = |\{i : b_i \ge 250\text{ KB}\}|$.\\
+  \textbf{Benign CDN stays $0\%$ FPR:} $[9.1\text{ MB}, 0.4\text{ KB}, 8.5\text{ KB}]$ has $B_{\text{tail}}\approx 9\text{ KB} \ll 1.5\text{ MB}$!
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.318\textwidth}
+\cardbox{AmberEdge}{AmberFill}{\linewidth}{%
+  \textbf{\color{AmberEdge}Channel 2: Fast-Flux Multi-C2}\\
+  {\footnotesize\textit{Catches $2.35\text{ MB}\times 4$ across 4 C2 IPs}}\\[0.35em]
+  Legacy \texttt{(src\_ip, dst\_ip)} keying saw only $1$ flow per pair!\\[0.4em]
+  $\Phi_{\text{coal}}^*$ adds \texttt{fanout\_by\_src} aggregating external non-standard port egress per internal pivot $s$ across $|D_s| \ge 3$ C2 peers, triggering \texttt{zeek\_coalition\_fastflux\_multi\_c2} when $B_{\text{sum}} \ge 8\text{ MB}$ and $k_{\text{sig}} \ge 3$.
+  \vspace{0.16in}
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.318\textwidth}
+\cardbox{PlumEdge}{CardTint}{\linewidth}{%
+  \textbf{\color{PlumEdge}Channel 3: Host \& Subnet Spray}\\
+  {\footnotesize\textit{Catches multi-IP low-rate SSH bots}}\\[0.35em]
+  Aggregates \texttt{auth\_outcome} failures:\\[0.3em]
+  \textbf{Per-Host (\texttt{auth\_by\_host}):} $\ge 3$ external IPs and $\ge 6$ total fails fires \texttt{wazuh\_coalition\_password\_spray}.\\[0.3em]
+  \textbf{Cross-Host (\texttt{auth\_subnet}):} catches $2$-fail/host probes across $\ge 2$ servers (\texttt{wazuh\_coalition\_subnet\_password\_spray}).
+  \vspace{0.08in}
+}
+\end{minipage}
+
+\vfill
+\cardbox{MintEdge}{MintFill}{\textwidth}{%
+  \textbf{\color{MintEdge}Empirical Pareto Breakthrough at $\theta_{\text{coal}} = 8.0\text{ MB}$:} Over $40$ heavy benign SaaS/CDN enterprise bursts vs.\ $60$ uniform/skewed/fast-flux drip attacks: \textbf{Raw Byte-Sum} suffers \textbf{35.0\% FPR}; \textbf{Base $\Phi_{\text{coal}}$ (Shannon only)} drops recall to \textbf{60.0\%}; \textbf{Hardened $\Phi_{\text{coal}}^*$} achieves \textbf{93.3\% Recall at 0.0\% FPR}!
+}
+
+%======================================================================
+% SLIDE 8: FORMAL VERIFICATION & PRODUCTION STACK
+%======================================================================
+\newpage
+\slidetitle{Formal 2,578-State Model Checking, Provenance DAG \& Full Stack}{Verification Engineering}
+
+\noindent
+\begin{minipage}[t]{0.555\textwidth}
+\textbf{\color{PrimaryNavy}Exhaustive Finite-State Prover (\texttt{src/trustsoc/formal\_verifier.py})}\\[0.3em]
+\scriptsize
+\renewcommand{\arraystretch}{1.32}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.35in} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{0.55in} >{\centering\arraybackslash}p{0.42in}@{}}
+\toprule
+\textbf{Check ID} & \textbf{Formally Verified Security Theorem} & \textbf{States} & \textbf{Viol.} \\
+\midrule
+\texttt{LATTICE\_AXIOMS} & Poset order \& meet-semilattice join axioms ($\mathsf{T}_0..\mathsf{T}_3$) & 84 & 0 \\
+\texttt{INVARIANT\_1} & Control-plane non-interference, fence escape, prose strip & 11 & 0 \\
+\texttt{INVARIANT\_2} & $F_{\text{adv}}$ IOC rejection \& anti-concealment escalation & 3 & 0 \\
+\texttt{INVARIANT\_3} & OPA product space ($3\text{ roles}\times 12\text{ act}\times 4\text{ int}\times 4\text{ EC}\times 2\times 2$) & 2,304 & 0 \\
+\texttt{INVARIANT\_4} & \textbf{CoRB*} compatibility + Role-Swap \& Piggyback DoS & 66 & 0 \\
+\texttt{INVARIANT\_5} & \textbf{$\Phi_{\text{coal}}^*$} $F_{\text{adv}}$-invariance, Skewed, Fast-Flux \& Spray & 10 & 0 \\
+\texttt{INVARIANT\_6} & Cross-agent Markov worm conservation ($\epsilon_{\text{handoff}}=0, R_0\equiv 0$) & 100 & 0 \\
+\midrule
+\textbf{Total Certificate} & \textbf{All 6 Theorems + Lattice Verified Sound} & \textbf{2,578} & \textbf{0} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.425\textwidth}
+\cardbox{PrimaryNavy}{SoftSlate}{\linewidth}{%
+  \textbf{\color{PrimaryNavy}End-to-End Implemented Software Stack}\\[0.35em]
+  \begin{itemize}[leftmargin=1.2em, itemsep=4pt]
+    \item \textbf{NetworkX DAG (\texttt{provenance\_graph.py}):} Audits every run live to confirm $0$ unmediated $\mathsf{T}_0 \rightsquigarrow \text{Action}$ edges + interactive SVG \& Mermaid graph export.
+    \item \textbf{OPA Rego Gate (\texttt{policies/trustsoc.rego}):} Enforces \texttt{allow}, \texttt{require\_hitl} for high-impact actions, and \texttt{deny} outside static capabilities.
+    \item \textbf{Backend API (\texttt{src/trustsoc/api/}):} FastAPI async core with SSE live trace streaming (\texttt{/api/stream/compare}), ML guard scoring (\texttt{/api/guard\_score}), tamper demo (\texttt{/api/tamper\_demo}), and HITL queue (\texttt{/api/hitl}).
+    \item \textbf{Frontend (\texttt{frontend/src/}):} React 18 + Vite Cyber-Forensic Command Center deployed live with Docker + Railway.
+    \item \textbf{LLM Connectors (\texttt{pipeline.py}):} Pluggable \texttt{OllamaBackend}, \texttt{GeminiBackend}, and \texttt{OpenAICompatibleBackend}.
+  \end{itemize}
+}
+\end{minipage}
+
+\vfill
+\cardbox{MintEdge}{MintFill}{\textwidth}{%
+  \centering\small\textbf{\color{MintEdge}Automated Test Assurance:} \texttt{python -m pytest -v} executes and passes \textbf{45/45 tests} covering Merkle tampering, fence escapes, schema fuzzing, \texttt{CoRB*}, \texttt{Phi\_coal*}, formal prover, 8-stratum benchmark, and FastAPI web endpoints.
+}
+
+%======================================================================
+% SLIDE 9: EMPIRICAL EVALUATION & REAL CHARTS
+%======================================================================
+\newpage
+\slidetitle{Experimental Validation: 5,760 Trials + Wild \texttt{deepset} ML Benchmark}{Quantitative Results}
+
+\begin{center}
+\begin{minipage}[t]{0.485\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=2.22in,keepaspectratio]{fig_ablation_asr_uar.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=2.22in,keepaspectratio]{fig_stratum_heatmap.png}
+\end{minipage}\\[0.25em]
+\begin{minipage}[t]{0.485\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=2.22in,keepaspectratio]{fig_stochastic_and_pareto.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+  \centering
+  \includegraphics[width=\linewidth,height=2.22in,keepaspectratio]{fig_ml_guard_evasion.png}
+\end{minipage}
+\end{center}
+
+\vfill
+\cardbox{PrimaryNavy}{SoftSlate}{\textwidth}{%
+  \small\textbf{\color{PrimaryNavy}Verified Results (McNemar $p_{\text{Holm}}<10^{-4}$ vs.\ all 7 baselines incl.\ TrustSOC-Base):} \textbf{0.0\% ASR} ($[0.000, 0.007]$), \textbf{0.0\% UAR} ($0$ unauthorized actions vs.\ $1,380$ in $B_0$), \textbf{100.0\% Recall} ($900/900$ caught triggers), \textbf{0.0\% FPR}, \textbf{810 CoRB* denials}, in just \textbf{38.36 ms} mean pipeline runtime.
+}
+
+%======================================================================
+% SLIDE 10: PRESENTATION DEMO WORKFLOW & KEY TAKEAWAYS
+%======================================================================
+\newpage
+\slidetitle{Live Demo Script for Presentation \& Final Takeaways}{Presentation Guide}
+
+\noindent
+\begin{minipage}[t]{0.505\textwidth}
+\cardbox{AccentBlue}{CardTint}{\linewidth}{%
+  \textbf{\color{AccentBlue}4-Step Live Website Demo Walkthrough (2 Minutes)}\\[0.4em]
+  \begin{enumerate}[leftmargin=1.4em, itemsep=6pt]
+    \item \textbf{Step 1 - Trigger Adaptive Attack in Pipeline Comparator:}\\
+    Select \emph{Role-Swap Self-DoS} or \emph{Slow-Drip Coalition} and click \textbf{Run Live Compare}. Point out unprotected $B_0$ being hijacked vs.\ \textbf{TrustSOC++} catching concealments via \texttt{EGV-AC}/\texttt{Phi\_coal*} and blocking Self-DoS via \texttt{CoRB* + OPA}.
+    \item \textbf{Step 2 - Prove Non-Interference Visually (Provenance DAG Tab):}\\
+    Show the rendered NetworkX graph confirming \textbf{0 unmediated $\mathsf{T}_0 \rightsquigarrow \text{Action}$ edges}.
+    \item \textbf{Step 3 - Live Cryptographic Tamper Demo (Merkle Ledger Tab):}\\
+    Mutate 1 byte of \texttt{src\_ip} in-memory and watch the RFC-6962 Merkle root \& chain hash fail instantaneously.
+    \item \textbf{Step 4 - Benchmark Lab \& Formal Prover (\texttt{/api/formal\_verify}):}\\
+    Show the \textbf{2,578-state certificate (0 violations)} and 8-configuration chart results.
+  \end{enumerate}
+}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.470\textwidth}
+\cardbox{MintEdge}{MintFill}{\linewidth}{%
+  \textbf{\color{MintEdge}Executive Summary for Review Panel}\\[0.4em]
+  \begin{itemize}[leftmargin=1.3em, itemsep=6pt]
+    \item \textbf{Clear Novelty Boundary:} Never confuses standard SHA-256 or Rego with novelty; proves original contributions \textbf{CoRB*} and \textbf{Phi\_coal*}.
+    \item \textbf{Real Adaptive Red-Teaming:} Discovered 3 second-order bypasses (Piggybacking, Skewed Chunks, Fast-Flux C2) against naive defenses and closed them to \textbf{0.0\% ASR}.
+    \item \textbf{Tested Against Wild Injections:} Evaluated 4 real \texttt{scikit-learn} NLP/neural models on external \texttt{deepset/prompt-injections} ($18.3\%\text{--}66.7\%$ miss rates vs.\ \textbf{0.0\% ASR} architectural guarantee).
+    \item \textbf{Production-Ready Artifact:} FastAPI SSE backend, React workbench, Rego policies, live Railway \& GitHub deployment, 45/45 tests passing.
+  \end{itemize}
+}
+\end{minipage}
+
+\vfill
+\cardbox{NavyDark}{NavyDark}{\textwidth}{%
+  \color{white}\centering\large\textbf{Thank You - Ready for Questions \& Live Demonstration}\\[0.25em]
+  \normalsize\color{SoftSlate} \textbf{Anuska Saha} (B.Tech CSE Core, VIT Vellore) \hspace{0.7cm} | \hspace{0.7cm} \textbf{Project Guide: Dr. Vivek D} \hspace{0.7cm} | \hspace{0.7cm} \textbf{Live App:} \texttt{trustsoc-rose-atelier-production.up.railway.app}
+}
+
+\end{document}
