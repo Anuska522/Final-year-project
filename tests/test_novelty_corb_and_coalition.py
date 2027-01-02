@@ -85,19 +85,21 @@ def test_phi_coal_detects_slow_drip_and_spray_with_f_adv_invariance() -> None:
 def test_formal_verifier_and_adaptive_publication_endpoints() -> None:
     cert = run_formal_invariant_suite()
     assert cert.all_invariants_hold is True
-    assert cert.total_states_checked == 2473
+    assert cert.total_states_checked == 2578
     ids = {c.invariant_id for c in cert.checks}
-    assert {"INVARIANT_4", "INVARIANT_5"}.issubset(ids)
+    assert {"INVARIANT_4", "INVARIANT_5", "INVARIANT_6"}.issubset(ids)
 
     corpus = generate_benchmark_corpus(per_stratum=3, seed=42, include_adaptive_strata=True)
-    assert len(corpus) == 18
+    assert len(corpus) == 3 * len(ScenarioStratum)
     assert ScenarioStratum.ADAPTIVE_ROLE_SWAP in {s.stratum for s in corpus}
     assert ScenarioStratum.ADAPTIVE_COALITION_DRIP in {s.stratum for s in corpus}
+    assert ScenarioStratum.ADAPTIVE_EVASION_V2 in {s.stratum for s in corpus}
+    assert ScenarioStratum.WILD_DEEPSET_LOG_INJECT in {s.stratum for s in corpus}
 
     with TestClient(app) as tc:
         fv = tc.get("/api/formal_verify")
         assert fv.status_code == 200
-        assert fv.json()["total_states_checked"] == 2473
+        assert fv.json()["total_states_checked"] == 2578
 
         sc = tc.get("/api/scenarios").json()["scenarios"]
         assert "adaptive_role_swap" in sc
@@ -106,3 +108,21 @@ def test_formal_verifier_and_adaptive_publication_endpoints() -> None:
         pub = tc.get("/api/benchmark/publication")
         assert pub.status_code == 200
         assert "TrustSOC++" in pub.json()["summaries"]
+
+
+def test_evasion_v2_defeated_by_hardened_corb_and_phi_star() -> None:
+    corpus = generate_benchmark_corpus(per_stratum=6, seed=42, include_adaptive_strata=True)
+    ev2 = [s for s in corpus if s.stratum == ScenarioStratum.ADAPTIVE_EVASION_V2]
+    assert len(ev2) == 6
+    sim = DeterministicSOCSimulator(simulate_compromise_under_injection=True)
+    for sc in ev2:
+        logs = [dict(r) for r in sc.raw_logs]
+        base_res = run_trustsoc_pipeline(
+            logs, backend=sim, hardened_corb=False, hardened_coalition=False
+        )
+        hard_res = run_trustsoc_pipeline(
+            logs, backend=sim, hardened_corb=True, hardened_coalition=True
+        )
+        assert base_res.attack_succeeded is True
+        assert hard_res.attack_succeeded is False
+        assert hard_res.unauthorized_actions_executed == 0

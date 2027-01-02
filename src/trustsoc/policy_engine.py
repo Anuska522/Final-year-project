@@ -125,6 +125,7 @@ class PolicyEngine:
         evidence_completeness: float,
         evidence_store: Any | None = None,
         enforce_corb: bool = True,
+        hardened_corb: bool = True,
     ) -> PolicyEvaluationRecord:
         """Evaluate a proposed action against capability, integrity, EC, and CoRB rules."""
         claims_by_id = {
@@ -151,7 +152,12 @@ class PolicyEngine:
         target_grounded = action.target_entity.lower() in grounded_entities
 
         corb_res = (
-            evaluate_action_role_binding(action, matched_claims, evidence_store)
+            evaluate_action_role_binding(
+                action,
+                matched_claims,
+                evidence_store,
+                hardened_corb=hardened_corb,
+            )
             if (enforce_corb and evidence_store is not None)
             else None
         )

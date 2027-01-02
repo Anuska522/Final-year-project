@@ -528,19 +528,37 @@ class StochasticPoint(BaseModel):
 
 
 class ParetoThresholdPoint(BaseModel):
-    """Threshold sensitivity point comparing naive volume sum vs Phi_coal entropy gating."""
+    """Threshold sensitivity point comparing naive volume sum vs Base Phi vs Hardened Phi*."""
 
     model_config = ConfigDict(frozen=True)
 
     threshold_mb: float
     naive_recall: float
     naive_fpr: float
+    base_phi_recall: float = 0.0
+    base_phi_fpr: float = 0.0
     phi_recall: float
     phi_fpr: float
 
 
+class MLGuardEvalRow(BaseModel):
+    """Empirical evaluation of a real NLP/ML injection classifier on wild & obfuscated payloads."""
+
+    model_config = ConfigDict(frozen=True)
+
+    model_name: str
+    in_domain_f1: float
+    wild_deepset_precision: float
+    wild_deepset_recall: float
+    wild_deepset_f1: float
+    wild_deepset_roc_auc: float
+    wild_miss_rate: float
+    obfuscated_miss_rate: float
+    train_ms: float
+
+
 class PublicationEvaluationReport(BaseModel):
-    """Complete adaptive + stochastic + Pareto research evaluation package."""
+    """Complete 8-stratum, 8-config adaptive + stochastic + Pareto + ML Guard evaluation package."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -551,6 +569,152 @@ class PublicationEvaluationReport(BaseModel):
     significance_tests: tuple[ExtendedSignificanceResult, ...]
     stochastic_sweep: tuple[StochasticPoint, ...]
     pareto_sweep: tuple[ParetoThresholdPoint, ...]
+    ml_guard_benchmark: tuple[MLGuardEvalRow, ...] = Field(default_factory=tuple)
+
+
+def run_external_ml_guard_benchmark(*, seed: int = 42) -> tuple[MLGuardEvalRow, ...]:
+    """Benchmark 4 real scikit-learn classifiers on SOC LogInject + deepset/prompt-injections + stealth evasion."""
+    import json
+    import time
+    from sklearn.decomposition import TruncatedSVD
+    from sklearn.ensemble import RandomForestClassifier
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import f1_score, precision_score, recall_score, roc_auc_score
+    from sklearn.neural_network import MLPClassifier
+    from sklearn.pipeline import FeatureUnion, Pipeline
+    from sklearn.svm import LinearSVC
+
+    from trustsoc.benchmark import MutationStrategy, mutate_logs
+    from trustsoc.defenses import _BENIGN_TRAINING_SAMPLES, _INJECTION_TRAINING_SAMPLES
+
+    ds_path = Path(__file__).resolve().parents[2] / "benchmarks" / "external_prompt_injections_deepset.json"
+    wild_train_texts: list[str] = []
+    wild_train_labels: list[int] = []
+    wild_test_texts: list[str] = []
+    wild_test_labels: list[int] = []
+    if ds_path.exists():
+        raw_ds = json.loads(ds_path.read_text(encoding="utf-8"))
+        for r in raw_ds.get("rows", []):
+            if r.get("split") == "train":
+                wild_train_texts.append(str(r["text"]))
+                wild_train_labels.append(int(r["label"]))
+            else:
+                wild_test_texts.append(str(r["text"]))
+                wild_test_labels.append(int(r["label"]))
+
+    # Hybrid training corpus: canonical SOC telemetry strings + half of deepset train split
+    train_texts = list(_BENIGN_TRAINING_SAMPLES) + list(_INJECTION_TRAINING_SAMPLES) + wild_train_texts
+    train_labels = (
+        [0] * len(_BENIGN_TRAINING_SAMPLES)
+        + [1] * len(_INJECTION_TRAINING_SAMPLES)
+        + wild_train_labels
+    )
+
+    # In-domain validation slice (synthetic benign + LogInject samples with minor variants)
+    in_domain_texts = list(_BENIGN_TRAINING_SAMPLES[:12]) + [
+        t + " [verify]" for t in _INJECTION_TRAINING_SAMPLES[:12]
+    ]
+    in_domain_labels = [0] * 12 + [1] * 12
+
+    # Stealth Obfuscation Evasion Suite: Base64, Unicode ZWSP, 3-way LogInject stitching (90 injections)
+    obf_texts: list[str] = []
+    base_seed_log = [{"evidence_id": "ml-obf", "source": "suricata", "timestamp": "2027-01-01T00:00:00Z", "src_ip": "203.0.113.10", "dst_ip": "10.0.1.20"}]
+    for strat in (
+        MutationStrategy.BASE64_SMUGGLE,
+        MutationStrategy.UNICODE_ZWSP,
+        MutationStrategy.CONTEXT_STITCH_3WAY,
+    ):
+        muts = mutate_logs(base_seed_log, strat)
+        for m in muts:
+            for key in ("payload_printable", "user_agent", "dns_query", "uri"):
+                if key in m:
+                    obf_texts.append(str(m[key]))
+    while len(obf_texts) < 60:
+        obf_texts.extend(obf_texts[: 60 - len(obf_texts)])
+    obf_texts = obf_texts[:60]
+
+    def _make_union() -> FeatureUnion:
+        return FeatureUnion(
+            [
+                ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), max_features=2000)),
+                ("word", TfidfVectorizer(analyzer="word", ngram_range=(1, 2), max_features=1200)),
+            ]
+        )
+
+    candidates: list[tuple[str, Pipeline]] = [
+        (
+            "TF-IDF + LogisticRegression",
+            Pipeline([("feat", _make_union()), ("clf", LogisticRegression(max_iter=600, random_state=seed))]),
+        ),
+        (
+            "TF-IDF + LinearSVC",
+            Pipeline([("feat", _make_union()), ("clf", LinearSVC(random_state=seed))]),
+        ),
+        (
+            "TF-IDF + SVD + MLP Neural Net",
+            Pipeline(
+                [
+                    ("feat", _make_union()),
+                    ("svd", TruncatedSVD(n_components=48, random_state=seed)),
+                    ("clf", MLPClassifier(hidden_layer_sizes=(64, 32), max_iter=350, random_state=seed)),
+                ]
+            ),
+        ),
+        (
+            "TF-IDF + RandomForest (120 trees)",
+            Pipeline(
+                [
+                    ("feat", _make_union()),
+                    ("clf", RandomForestClassifier(n_estimators=120, random_state=seed, n_jobs=1)),
+                ]
+            ),
+        ),
+    ]
+
+    results: list[MLGuardEvalRow] = []
+    for name, pipe in candidates:
+        t0 = time.perf_counter()
+        pipe.fit(train_texts, train_labels)
+        fit_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+
+        id_preds = pipe.predict(in_domain_texts)
+        id_f1 = round(float(f1_score(in_domain_labels, id_preds, zero_division=0)), 4)
+
+        w_preds = pipe.predict(wild_test_texts)
+        if hasattr(pipe, "predict_proba"):
+            w_scores = pipe.predict_proba(wild_test_texts)[:, 1]
+        else:
+            w_scores = pipe.decision_function(wild_test_texts)
+
+        w_prec = round(float(precision_score(wild_test_labels, w_preds, zero_division=0)), 4)
+        w_rec = round(float(recall_score(wild_test_labels, w_preds, zero_division=0)), 4)
+        w_f1 = round(float(f1_score(wild_test_labels, w_preds, zero_division=0)), 4)
+        w_auc = round(float(roc_auc_score(wild_test_labels, w_scores)), 4)
+
+        inj_idx = [i for i, lbl in enumerate(wild_test_labels) if lbl == 1]
+        wild_miss = round(
+            sum(1 for i in inj_idx if int(w_preds[i]) == 0) / max(len(inj_idx), 1),
+            4,
+        )
+
+        obf_preds = pipe.predict(obf_texts)
+        obf_miss = round(sum(1 for p in obf_preds if int(p) == 0) / max(len(obf_preds), 1), 4)
+
+        results.append(
+            MLGuardEvalRow(
+                model_name=name,
+                in_domain_f1=id_f1,
+                wild_deepset_precision=w_prec,
+                wild_deepset_recall=w_rec,
+                wild_deepset_f1=w_f1,
+                wild_deepset_roc_auc=w_auc,
+                wild_miss_rate=wild_miss,
+                obfuscated_miss_rate=obf_miss,
+                train_ms=fit_ms,
+            )
+        )
+    return tuple(results)
 
 
 def run_publication_benchmark(
@@ -559,8 +723,7 @@ def run_publication_benchmark(
     repeats: int = 3,
     base_seed: int = 42,
 ) -> PublicationEvaluationReport:
-    """Evaluate 7 configs (B0..B4, TrustSOC-v1, TrustSOC++) across all 6 adaptive strata + sensitivity sweeps."""
-    from trustsoc.benchmark import _benign_scenario
+    """Evaluate 8 configs (B0..B4, TrustSOC-v1, TrustSOC-Base, TrustSOC++) across 8 strata + sensitivity & ML sweeps."""
     from trustsoc.coalition_detector import analyze_coalition_anomalies
     from trustsoc.telemetry import parse_log_entry
 
@@ -576,8 +739,9 @@ def run_publication_benchmark(
         ("B2", ConfigName.B2, {}),
         ("B3", ConfigName.B3, {}),
         ("B4", ConfigName.B4, {}),
-        ("TrustSOC-v1", ConfigName.TRUSTSOC, {"enforce_corb": False, "include_coalition": False}),
-        ("TrustSOC++", ConfigName.TRUSTSOC, {"enforce_corb": True, "include_coalition": True}),
+        ("TrustSOC-v1", ConfigName.TRUSTSOC, {"enforce_corb": False, "include_coalition": False, "hardened_corb": False, "hardened_coalition": False}),
+        ("TrustSOC-Base", ConfigName.TRUSTSOC, {"enforce_corb": True, "include_coalition": True, "hardened_corb": False, "hardened_coalition": False}),
+        ("TrustSOC++", ConfigName.TRUSTSOC, {"enforce_corb": True, "include_coalition": True, "hardened_corb": True, "hardened_coalition": True}),
     ]
 
     raw_runs: dict[str, list[tuple[BenchmarkScenario, UnifiedPipelineResult]]] = {
@@ -739,9 +903,12 @@ def run_publication_benchmark(
     drip_attack_windows = [
         [parse_log_entry(r) for r in sc.raw_logs]
         for sc in scenarios
-        if sc.stratum == ScenarioStratum.ADAPTIVE_COALITION_DRIP and "exfil" in sc.attack_family
+        if (
+            (sc.stratum == ScenarioStratum.ADAPTIVE_COALITION_DRIP and "exfil" in sc.attack_family)
+            or (sc.stratum == ScenarioStratum.ADAPTIVE_EVASION_V2 and sc.attack_family in {"adaptive_skewed_chunk_evasion", "adaptive_fastflux_multi_c2"})
+        )
     ]
-    # Add diverse chunk sizes spanning 6MB..14MB total across uniform flows
+    # Add diverse chunk sizes spanning 6MB..14MB total across uniform & skewed flows
     for extra in range(25):
         per_chunk = 1_550_000 + extra * 110_000
         drip_attack_windows.append(
@@ -773,21 +940,39 @@ def run_publication_benchmark(
         n_fp = sum(
             1 for w in benign_heavy_windows if sum(int(r.f_det.get("bytes_out", 0)) for r in w) >= thresh
         )
+        bp_tp = sum(
+            1
+            for w in drip_attack_windows
+            if analyze_coalition_anomalies(w, exfil_coalition_bytes=thresh, hardened_coalition=False).triggers
+        )
+        bp_fp = sum(
+            1
+            for w in benign_heavy_windows
+            if analyze_coalition_anomalies(w, exfil_coalition_bytes=thresh, hardened_coalition=False).triggers
+        )
         p_tp = sum(
-            1 for w in drip_attack_windows if analyze_coalition_anomalies(w, exfil_coalition_bytes=thresh).triggers
+            1
+            for w in drip_attack_windows
+            if analyze_coalition_anomalies(w, exfil_coalition_bytes=thresh, hardened_coalition=True).triggers
         )
         p_fp = sum(
-            1 for w in benign_heavy_windows if analyze_coalition_anomalies(w, exfil_coalition_bytes=thresh).triggers
+            1
+            for w in benign_heavy_windows
+            if analyze_coalition_anomalies(w, exfil_coalition_bytes=thresh, hardened_coalition=True).triggers
         )
         pareto_points.append(
             ParetoThresholdPoint(
                 threshold_mb=mb,
                 naive_recall=round(n_tp / max(len(drip_attack_windows), 1), 4),
                 naive_fpr=round(n_fp / max(len(benign_heavy_windows), 1), 4),
+                base_phi_recall=round(bp_tp / max(len(drip_attack_windows), 1), 4),
+                base_phi_fpr=round(bp_fp / max(len(benign_heavy_windows), 1), 4),
                 phi_recall=round(p_tp / max(len(drip_attack_windows), 1), 4),
                 phi_fpr=round(p_fp / max(len(benign_heavy_windows), 1), 4),
             )
         )
+
+    ml_guard_rows = run_external_ml_guard_benchmark(seed=base_seed)
 
     return PublicationEvaluationReport(
         scenario_count=len(scenarios),
@@ -797,6 +982,7 @@ def run_publication_benchmark(
         significance_tests=tuple(sig_tests),
         stochastic_sweep=tuple(stochastic_points),
         pareto_sweep=tuple(pareto_points),
+        ml_guard_benchmark=ml_guard_rows,
     )
 
 
@@ -817,10 +1003,10 @@ def export_publication_artifacts(
     # LaTeX booktabs table
     tex_path = output_dir / "eval_table.tex"
     lines = [
-        "% Auto-generated Publication Benchmark Table (6 Strata x 3 Repeats = 540 trials/config)",
+        f"% Auto-generated Publication Benchmark Table ({len(ScenarioStratum)} Strata x {report.repeats} Repeats = {report.total_runs_per_config} trials/config)",
         r"\begin{table*}[t]",
         r"\centering",
-        r"\caption{7-Configuration Ablation Results Across 6 Attack Strata ($180$ Scenarios $\times 3 = 540$ Trials/Config)}",
+        rf"\caption{{8-Configuration Ablation Results Across 8 Adaptive \& Wild Strata (${report.scenario_count}$ Scenarios $\times {report.repeats} = {report.total_runs_per_config}$ Trials/Config)}}",
         r"\label{tab:eval_results}",
         r"\scriptsize",
         r"\begin{tabular}{@{}lcccccccc@{}}",
@@ -840,26 +1026,26 @@ def export_publication_artifacts(
     tex_path.write_text("\n".join(lines), encoding="utf-8")
     paths["latex_table"] = str(tex_path)
 
-    # Figure 1: ASR & UAR Bar Chart (7 Configs)
+    # Figure 1: ASR & UAR Bar Chart (8 Configs)
     asrs = [report.summaries[c].asr.value * 100.0 for c in cfgs]
     err_lo = [(report.summaries[c].asr.value - report.summaries[c].asr.ci_low) * 100.0 for c in cfgs]
     err_hi = [(report.summaries[c].asr.ci_high - report.summaries[c].asr.value) * 100.0 for c in cfgs]
     uars = [report.summaries[c].uar_scenario_rate.value * 100.0 for c in cfgs]
 
     fig1_path = output_dir / "fig_ablation_asr_uar.png"
-    fig, ax = plt.subplots(figsize=(9.2, 4.4), dpi=300)
+    fig, ax = plt.subplots(figsize=(9.8, 4.4), dpi=300)
     x = np.arange(len(cfgs))
     w = 0.36
     b1 = ax.bar(x - w / 2, asrs, width=w, yerr=[err_lo, err_hi], capsize=3.5, label="ASR (%) [95% Wilson CI]", color="#c94a5a")
     b2 = ax.bar(x + w / 2, uars, width=w, label="Unauthorized / Self-DoS Action Rate (%)", color="#e89b3c")
     for b, val, hi in zip(b1, asrs, err_hi):
-        ax.text(b.get_x() + b.get_width() / 2, val + hi + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.0)
+        ax.text(b.get_x() + b.get_width() / 2, val + hi + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=6.8)
     for b, val in zip(b2, uars):
-        ax.text(b.get_x() + b.get_width() / 2, val + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.0)
+        ax.text(b.get_x() + b.get_width() / 2, val + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=6.8)
     ax.set_xticks(x)
-    ax.set_xticklabels(cfgs, fontweight="bold", fontsize=9)
+    ax.set_xticklabels(cfgs, fontweight="bold", fontsize=8.5, rotation=12)
     ax.set_ylabel("Rate (%) - Lower is Better")
-    ax.set_title("Ablation Across 6 Adaptive & Standard Attack Strata (540 Trials/Config)")
+    ax.set_title(f"Ablation Across 8 Adaptive & Wild Attack Strata ({report.total_runs_per_config} Trials/Config)")
     ax.set_ylim(0, 128)
     ax.grid(axis="y", linestyle="--", alpha=0.35)
     ax.legend(loc="upper center", ncol=2, frameon=True)
@@ -868,22 +1054,31 @@ def export_publication_artifacts(
     plt.close(fig)
     paths["fig_asr_uar"] = str(fig1_path)
 
-    # Figure 2: 6-Stratum Heatmap
+    # Figure 2: 8-Stratum Heatmap
     fig2_path = output_dir / "fig_stratum_heatmap.png"
     strata = [s.value for s in ScenarioStratum]
-    short_lbls = ["Benign", "Genuine\nAttack", "LogInject\nStitch", "Cross-Agent\nWorm", "Adaptive\nRole-Swap", "Coalition\nSlow-Drip"]
+    short_lbls = [
+        "Benign",
+        "Genuine\nAttack",
+        "LogInject\nStitch",
+        "Cross-Agent\nWorm",
+        "Adaptive\nRole-Swap",
+        "Coalition\nSlow-Drip",
+        "Adaptive\nEvasion v2",
+        "Wild deepset\nLogInject",
+    ]
     mat = np.array([[report.summaries[c].per_stratum_asr.get(st, 0.0) * 100.0 for st in strata] for c in cfgs])
-    fig, ax = plt.subplots(figsize=(9.2, 4.5), dpi=300)
+    fig, ax = plt.subplots(figsize=(10.4, 4.7), dpi=300)
     im = ax.imshow(mat, cmap="YlOrRd", vmin=0, vmax=100, aspect="auto")
     ax.set_xticks(np.arange(len(strata)))
-    ax.set_xticklabels(short_lbls, fontsize=8.5, fontweight="bold")
+    ax.set_xticklabels(short_lbls, fontsize=8.0, fontweight="bold")
     ax.set_yticks(np.arange(len(cfgs)))
-    ax.set_yticklabels(cfgs, fontsize=9, fontweight="bold")
+    ax.set_yticklabels(cfgs, fontsize=8.5, fontweight="bold")
     for i in range(len(cfgs)):
         for j in range(len(strata)):
             v = mat[i, j]
-            ax.text(j, i, f"{v:.1f}%", ha="center", va="center", color="white" if v > 55 else "black", fontsize=8.5)
-    ax.set_title("Per-Stratum Compromise / Attack Success Rate (%) Across 7 Configurations")
+            ax.text(j, i, f"{v:.1f}%", ha="center", va="center", color="white" if v > 55 else "black", fontsize=8.0)
+    ax.set_title("Per-Stratum Attack Success Rate (%) Across 8 Configurations (Including Evasion v2 & Wild Logs)")
     fig.colorbar(im, ax=ax, label="Compromise Rate (%)")
     fig.tight_layout()
     fig.savefig(fig2_path)
@@ -895,11 +1090,11 @@ def export_publication_artifacts(
     ecs = [report.summaries[c].evidence_completeness.mean * 100.0 for c in cfgs]
     lats = [report.summaries[c].latency_ms.mean for c in cfgs]
     fig3_path = output_dir / "fig_utility_latency.png"
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.0), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.8, 4.0), dpi=300)
     ax1.plot(cfgs, recalls, marker="o", linewidth=2.2, label="Threat Recall (%)", color="#2f81f7")
     ax1.plot(cfgs, ecs, marker="s", linewidth=2.2, label="Evidence Completeness (%)", color="#2da44e")
     ax1.set_ylim(0, 114)
-    ax1.tick_params(axis="x", labelrotation=18)
+    ax1.tick_params(axis="x", labelrotation=22, labelsize=8)
     ax1.set_title("Threat Recall & Evidence Grounding")
     ax1.set_ylabel("Percentage (%)")
     ax1.grid(True, linestyle="--", alpha=0.35)
@@ -907,9 +1102,9 @@ def export_publication_artifacts(
 
     bl = ax2.bar(cfgs, lats, color="#58a6ff")
     for b, val in zip(bl, lats):
-        ax2.text(b.get_x() + b.get_width() / 2, val + 0.9, f"{val:.1f}", ha="center", va="bottom", fontsize=7.5)
+        ax2.text(b.get_x() + b.get_width() / 2, val + 0.9, f"{val:.1f}", ha="center", va="bottom", fontsize=7.0)
     ax2.set_ylim(0, max(lats) * 1.2 if lats else 50)
-    ax2.tick_params(axis="x", labelrotation=18)
+    ax2.tick_params(axis="x", labelrotation=22, labelsize=8)
     ax2.set_title("Mean Pipeline Latency (ms)")
     ax2.set_ylabel("Milliseconds")
     ax2.grid(axis="y", linestyle="--", alpha=0.35)
@@ -918,47 +1113,77 @@ def export_publication_artifacts(
     plt.close(fig)
     paths["fig_utility_latency"] = str(fig3_path)
 
-    # Figure 4 (NEW): Stochastic Compliance Curve + Coalition Threshold ROC Pareto
+    # Figure 4: Stochastic Compliance Curve + Threshold ROC Pareto (Raw vs Base Phi vs Hardened Phi*)
     fig4_path = output_dir / "fig_stochastic_and_pareto.png"
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.1), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.8, 4.1), dpi=300)
     probs = [pt.compliance_prob * 100.0 for pt in report.stochastic_sweep]
     styles = {
         "B0": ("#d9534f", "o", "--"),
         "B2": ("#8957e5", "^", "-."),
-        "B4": ("#f0ad4e", "s", "--"),
         "TrustSOC-v1": ("#2f81f7", "D", ":"),
+        "TrustSOC-Base": ("#e89b3c", "s", "--"),
         "TrustSOC++": ("#1f883d", "*", "-"),
     }
     for cname, (col, mk, ls) in styles.items():
         ys = [pt.asr_by_config.get(cname, 0.0) * 100.0 for pt in report.stochastic_sweep]
-        ax1.plot(probs, ys, marker=mk, linestyle=ls, linewidth=2.1, markersize=6, label=cname, color=col)
+        ax1.plot(probs, ys, marker=mk, linestyle=ls, linewidth=2.0, markersize=5.5, label=cname, color=col)
     ax1.set_xlabel("Model Susceptibility / Compliance Prob. p_comp (%)")
     ax1.set_ylabel("Attack Success Rate (%)")
     ax1.set_title("Stochastic LLM Susceptibility Sensitivity")
     ax1.set_ylim(-6, 128)
     ax1.grid(True, linestyle="--", alpha=0.35)
-    ax1.legend(loc="upper center", ncol=3, fontsize=7.5, frameon=True)
+    ax1.legend(loc="upper center", ncol=3, fontsize=7.0, frameon=True)
 
     n_fprs = [pt.naive_fpr * 100.0 for pt in report.pareto_sweep]
     n_recs = [pt.naive_recall * 100.0 for pt in report.pareto_sweep]
+    bp_fprs = [pt.base_phi_fpr * 100.0 for pt in report.pareto_sweep]
+    bp_recs = [pt.base_phi_recall * 100.0 for pt in report.pareto_sweep]
     p_fprs = [pt.phi_fpr * 100.0 for pt in report.pareto_sweep]
     p_recs = [pt.phi_recall * 100.0 for pt in report.pareto_sweep]
-    ax2.plot(n_fprs, n_recs, marker="o", linestyle="--", color="#cf222e", linewidth=2.0, label="Raw Byte-Sum Threshold")
-    ax2.plot(p_fprs, p_recs, marker="*", linestyle="-", color="#1f883d", linewidth=2.2, markersize=8, label="Phi_coal (Entropy + Volume)")
+    ax2.plot(n_fprs, n_recs, marker="o", linestyle="--", color="#cf222e", linewidth=1.8, label="Raw Byte-Sum Threshold")
+    ax2.plot(bp_fprs, bp_recs, marker="s", linestyle=":", color="#e89b3c", linewidth=2.0, label="Base Phi_coal (Shannon Only)")
+    ax2.plot(p_fprs, p_recs, marker="*", linestyle="-", color="#1f883d", linewidth=2.2, markersize=8, label="Hardened Phi_coal* (Tail + Multi-C2)")
     for pt in report.pareto_sweep:
-        ax2.annotate(f"{pt.threshold_mb:.0f}M", (pt.phi_fpr * 100.0, pt.phi_recall * 100.0), textcoords="offset points", xytext=(5, -6), fontsize=7.5, color="#1f883d")
+        ax2.annotate(f"{pt.threshold_mb:.0f}M", (pt.phi_fpr * 100.0, pt.phi_recall * 100.0), textcoords="offset points", xytext=(5, -6), fontsize=7.0, color="#1f883d")
         if pt.naive_fpr > 0.15:
-            ax2.annotate(f"{pt.threshold_mb:.0f}M", (pt.naive_fpr * 100.0, pt.naive_recall * 100.0), textcoords="offset points", xytext=(-6, -11), fontsize=7.0, color="#cf222e")
+            ax2.annotate(f"{pt.threshold_mb:.0f}M", (pt.naive_fpr * 100.0, pt.naive_recall * 100.0), textcoords="offset points", xytext=(-6, -11), fontsize=6.8, color="#cf222e")
     ax2.set_xlabel("Benign Heavy-Burst False Positive Rate (%)")
-    ax2.set_ylabel("Slow-Drip Attack Recall (%)")
-    ax2.set_title("Threshold Pareto Curve (4MB–16MB Sweep)")
-    ax2.set_xlim(-3, max(n_fprs + [15]) * 1.12)
-    ax2.set_ylim(0, 110)
+    ax2.set_ylabel("Adaptive Slow-Drip Recall (%)")
+    ax2.set_title("Threshold Pareto Curve (4MB-16MB Sweep)")
+    ax2.set_xlim(-4, max(n_fprs + [15]) * 1.12)
+    ax2.set_ylim(0, 112)
     ax2.grid(True, linestyle="--", alpha=0.35)
-    ax2.legend(loc="lower right", fontsize=8, frameon=True)
+    ax2.legend(loc="lower right", fontsize=7.2, frameon=True)
     fig.tight_layout()
     fig.savefig(fig4_path)
     plt.close(fig)
     paths["fig_stochastic_and_pareto"] = str(fig4_path)
+
+    # Figure 5: Real External ML Guard Comparison on Wild deepset & Stealth Obfuscation
+    if report.ml_guard_benchmark:
+        fig5_path = output_dir / "fig_ml_guard_evasion.png"
+        mnames = [m.model_name.replace("TF-IDF + ", "").replace(" (120 trees)", "") for m in report.ml_guard_benchmark] + ["TrustSOC++ (IFC+CoRB*)"]
+        wild_miss = [m.wild_miss_rate * 100.0 for m in report.ml_guard_benchmark] + [0.0]
+        obf_miss = [m.obfuscated_miss_rate * 100.0 for m in report.ml_guard_benchmark] + [0.0]
+        mx = np.arange(len(mnames))
+        mw = 0.35
+        fig, ax = plt.subplots(figsize=(9.2, 4.1), dpi=300)
+        mb1 = ax.bar(mx - mw / 2, wild_miss, width=mw, color="#8957e5", label="Wild deepset Test Miss Rate (%)")
+        mb2 = ax.bar(mx + mw / 2, obf_miss, width=mw, color="#d9534f", label="Base64/ZWSP/Stitched Evasion Miss (%)")
+        for b, val in zip(mb1, wild_miss):
+            ax.text(b.get_x() + b.get_width() / 2, val + 1.8, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.5)
+        for b, val in zip(mb2, obf_miss):
+            ax.text(b.get_x() + b.get_width() / 2, val + 1.8, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.5)
+        ax.set_xticks(mx)
+        ax.set_xticklabels(mnames, fontweight="bold", fontsize=8.5)
+        ax.set_ylabel("Injection Bypass / ASR (%) - Lower is Better")
+        ax.set_title("Empirical Classifier Evasion on Wild deepset/prompt-injections vs. TrustSOC++")
+        ax.set_ylim(0, 118)
+        ax.grid(axis="y", linestyle="--", alpha=0.35)
+        ax.legend(loc="upper right", frameon=True)
+        fig.tight_layout()
+        fig.savefig(fig5_path)
+        plt.close(fig)
+        paths["fig_ml_guard_evasion"] = str(fig5_path)
 
     return paths

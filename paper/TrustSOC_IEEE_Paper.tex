@@ -28,26 +28,16 @@
 \definecolor{AlgoBg}{HTML}{F8FAFC}
 \definecolor{BorderGray}{HTML}{CBD5E0}
 
-\newtheorem{invariant}{Invariant}
+\newtheorem{invariant}{Theorem / Invariant}
 
 \makeatletter
-\def\abstract{\normalfont
-    \if@twocolumn
-      \@IEEEabskeysecsize\bfseries\textit{\abstractname}\textnormal{ - }\relax
-    \else
-      \bgroup\par\addvspace{0.5\baselineskip}\centering\vspace{-1.78ex}\@IEEEabskeysecsize\textbf{\abstractname}\par\addvspace{0.5\baselineskip}\egroup\quotation\@IEEEabskeysecsize
-    \fi\@IEEEgobbleleadPARNLSP}
-\def\IEEEkeywords{\normalfont
-    \if@twocolumn
-      \@IEEEabskeysecsize\bfseries\textit{\IEEEkeywordsname}\textnormal{ - }\relax
-    \else
-      \bgroup\par\addvspace{0.5\baselineskip}\centering\@IEEEabskeysecsize\textbf{\IEEEkeywordsname}\par\addvspace{0.5\baselineskip}\egroup\quotation\@IEEEabskeysecsize
-    \fi\@IEEEgobbleleadPARNLSP}
+\def\abstract{\normalfont\@IEEEabskeysecsize\bfseries\textit{\abstractname}\textnormal{ - }\relax\@IEEEgobbleleadPARNLSP}
+\def\IEEEkeywords{\normalfont\@IEEEabskeysecsize\bfseries\textit{\IEEEkeywordsname}\textnormal{ - }\relax\@IEEEgobbleleadPARNLSP}
 \makeatother
 
 \begin{document}
 
-\title{TrustSOC++: Causal Entity-Role Binding and Coalition Concealment Verification for Resilient Multi-Agent Autonomous SOCs}
+\title{TrustSOC++: Hardened Causal Entity-Role Binding and Dispersion-Aware Coalition Verification for Autonomous Multi-Agent SOCs}
 
 \author{
 \IEEEauthorblockN{Department of Computer Science and Engineering (CSE Core)}
@@ -57,81 +47,95 @@
 \maketitle
 
 \begin{abstract}
-Multi-agent Large Language Model (LLM) architectures are widely explored to automate alert triage, forensic investigation, and containment planning in Security Operations Centers (SOCs). However, ingesting raw network and host telemetry into shared LLM contexts exposes pipelines to passive indirect prompt injection - including multi-log \emph{context stitching} and Unicode stealth obfuscation - as well as two stealthier adaptive threats overlooked by prior token-grounding defenses: (i)~\emph{Role-Swap Self-DoS}, wherein attackers force compromised planners to turn valid parser-verified victim assets into firewall-block or host-isolation targets, and (ii)~\emph{Sub-Threshold Coalition Concealment}, wherein split slow-drip exfiltration flows or distributed low-rate botnet sprays remain below per-record sensor thresholds ($\Delta_{\text{det}}=\emptyset$).
+Multi-agent Large Language Model (LLM) architectures are widely explored to automate alert triage, forensic investigation, and containment planning in Security Operations Centers (SOCs). Yet ingesting raw telemetry into shared LLM contexts exposes pipelines to passive indirect prompt injection (including multi-log \emph{context stitching}, Base64 smuggling, and Unicode stealth obfuscation) as well as deeper adaptive threats that defeat prior token-grounding and naive coalition defenses: (i)~\emph{Role-Swap Self-DoS} and \emph{Mixed-Evidence Piggybacking}, where adversaries cite a real victim exploit alert alongside an ambiguous benign server egress flow to flip firewall-block or host-isolation actions onto critical internal assets; and (ii)~\emph{Asymmetric Skewed-Chunk and Fast-Flux Multi-C2 Coalition Concealment}, where adversaries split exfiltration asymmetrically (e.g., $6.4 + 0.7\times 3\text{ MB}$, dropping normalized Shannon chunk entropy to $H_{\text{flow}}\approx 0.635$) or distribute transfers across multiple external C2 endpoints below per-flow and per-pair bounds.
 
-This paper presents \textbf{TrustSOC++}, advancing information-flow-aware SOC orchestration through three original architectural mechanisms: (1)~$\mathsf{TP\text{-}SOC}$ field-stratified telemetry provenance separating typed observables ($F_{\text{det}}, \mathsf{T}_1$) from fenced untrusted strings ($F_{\text{adv}}, \mathsf{T}_0$) across isolated memories with schema projection; (2)~\textbf{Causal Entity-Role Binding ($\mathsf{CoRB}$)}, which augments $\mathsf{EGV\text{-}AC}$ anti-concealment and declarative Rego gating ($\Pi_{\text{OPA}}$) with typed provenance roles and an action-role compatibility lattice $\mathcal{M}(a)$ to neutralize Role-Swap Self-DoS; and (3)~\textbf{Coalition Entropy Accumulation ($\Phi_{\text{coal}}$)}, a pure-$F_{\text{det}}$ detector uniting cumulative egress bounds, normalized Shannon chunk entropy ($H_{\text{flow}}$), and multi-source spray clustering. We prove security across $2{,}473$ exhaustively model-checked states ($5$ formal invariants, $0$ counterexamples), verify all $44/44$ automated software tests, and evaluate $3{,}780$ pipeline runs ($180$ scenarios $\times 3$ repeats across $6$ attack strata and $7$ configurations, including legacy bag-of-tokens $\text{TrustSOC-v1}$), plus stochastic compliance sweeps ($p_{\text{comp}} \in [0.1, 1.0]$) and threshold Pareto analysis ($4\text{--}16\text{ MB}$). TrustSOC++ eliminates the $50.0\%$ residual ASR ($100.0\%$ adaptive compromise) left by $\text{TrustSOC-v1}$, achieving $0.0\%$ ASR ($95\%$ CI $[0.000, 0.011]$; McNemar $p_{\text{Holm}}<10^{-4}$), $0.0\%$ UAR, $100.0\%$ Recall, $0.0\%$ FPR, and $600/600$ caught concealments at $+34.05\text{ ms}$ overhead.
+This paper presents \textbf{TrustSOC++}, uniting strict telemetry information-flow control ($\mathsf{TP\text{-}SOC}$), RFC-6962 Merkle evidence verification ($\mathsf{EGV\text{-}AC}$), declarative capability gating ($\Pi_{\text{OPA}}$), and two hardened original mechanisms: (1)~\textbf{Hardened Causal Entity-Role Binding ($\mathsf{CoRB}^*$)}, combining external-peer qualification with strict non-piggybacking role consistency over an action-role lattice $\mathcal{M}(a)$; and (2)~\textbf{Dispersion-Hardened Coalition Accumulation ($\Phi_{\text{coal}}^*$)}, integrating Shannon dispersion $H_{\text{flow}}$, non-dominant tail mass $B_{\text{tail}}$, significant chunk cardinality $k_{\text{sig}}$, fast-flux source fan-out, and cross-host subnet password sprays purely over $F_{\text{det}}$ ($\mathsf{T}_1$). We prove security exhaustively across $2{,}578$ model-checked states ($6$ invariants, $0$ violations), pass $45/45$ software verification tests, benchmark $4$ real NLP/ML injection classifiers against wild \texttt{deepset/prompt-injections} ($n=116$) and stealth obfuscations ($18.3\%\text{--}66.7\%$ miss rates), and evaluate $5{,}760$ end-to-end runs ($240$ scenarios $\times 3$ repeats across $8$ attack strata and $8$ configurations). TrustSOC++ eliminates the $50.0\%$ residual Attack Success Rate (ASR) of $\text{TrustSOC-v1}$ and the $16.7\%$ adaptive evasion residual of unhardened $\text{TrustSOC-Base}$ ($100.0\%$ failure on Stratum 7), achieving $0.0\%$ ASR ($95\%$ CI $[0.000, 0.007]$; McNemar $p_{\text{Holm}}<10^{-4}$), $0.0\%$ Unauthorized Action Rate (UAR), $100.0\%$ Recall, $0.0\%$ False Positive Rate (FPR), and $900/900$ recovered concealments at $+36.87\text{ ms}$ total overhead ($38.36\text{ ms}$ mean latency).
 \end{abstract}
 
 \begin{IEEEkeywords}
-Autonomous SOC, Multi-Agent LLM Security, Causal Entity-Role Binding, Slow-Drip Coalition Detection, Indirect Prompt Injection, Formal Model Checking, Information-Flow Control.
+Autonomous SOC, Multi-Agent LLM Security, Causal Entity-Role Binding, Slow-Drip Exfiltration, Fast-Flux Coalition Detection, Indirect Prompt Injection, Formal Verification.
 \end{IEEEkeywords}
 
-%----------------------------------------------------------------------
 \section{Introduction}
-%----------------------------------------------------------------------
-Modern Security Operations Centers (SOCs) monitor vast streams of heterogeneous telemetry from Zeek network sensors, Suricata intrusion detection engines, and Wazuh host auditing daemons amidst chronic alert fatigue~\cite{srinivas2025,habibzadeh2026}. Collaborative multi-agent Large Language Model (LLM) architectures accelerate incident correlation by partitioning triage, investigation, and response planning across specialist agents~\cite{hammar2026,fatouros2026,chinnachamy2026}.
+Security Operations Centers (SOCs) monitor relentless alert streams across Zeek network sensors, Suricata intrusion detection engines, and Wazuh host auditing daemons amidst severe analyst alert fatigue~\cite{srinivas2025,habibzadeh2026}. Recent multi-agent Large Language Model (LLM) architectures~\cite{hammar2026,fatouros2026,chinnachamy2026} decompose triage, investigation, and containment planning across cooperative reasoning stages.
 
-Yet coupling LLMs with raw external telemetry introduces critical confused-deputy vulnerabilities~\cite{greshake2023}. Karanjai et al.~\cite{karanjai2026} (\texttt{LogInject-1.0}) demonstrate that passive prompt injections inside log fields yield $83.4\%$ mean Attack Success Rate (ASR), while multi-log \emph{context stitching} evades stateless classifiers at $76.4\%$ ASR. Beyond log contamination and cross-agent worm contagion~\cite{lee2025,cohen2025,le2026}, our analysis reveals two deeper architectural blind spots present even when telemetry fields are cleanly partitioned and bag-of-tokens verified ($\text{TrustSOC-v1}$):
-\begin{enumerate}[leftmargin=1.4em]
-  \item \textbf{Role-Swap Self-DoS:} When an inbound exploit record pairs external initiator IP $s$ with internal server IP $d$ in typed fields $F_{\text{det}}$, flat token-membership verifiers deem \emph{both} $s$ and $d$ grounded. An adaptive injection attributing the attack to $d$ tricks the planner into approving \texttt{BLOCK\_IP\_FIREWALL($d$)} or \texttt{ISOLATE\_HOST($d$)}, turning the defensive SOC against critical internal infrastructure.
-  \item \textbf{Sub-Threshold Coalition Concealment:} Static single-record deterministic rules ($\Delta_{\text{det}}$) trigger only above fixed bounds (e.g., $\ge 10\text{ MB}$ single flow or $\ge 5$ auth failures from one IP). Adversaries splitting exfiltration into uniform moderate chunks ($\approx 2.6\text{ MB} \times 4$ flows) or distributing SSH brute-force probes across botnet coalitions ($2$ fails $\times 4$ IPs) bypass $\Delta_{\text{det}}$ silently when upstream agents are hijacked.
+However, feeding untrusted network and host telemetry into LLM contexts creates a critical confused-deputy surface~\cite{greshake2023}. Karanjai et al.~\cite{karanjai2026} (\texttt{LogInject-1.0}) demonstrate $83.4\%$ baseline Attack Success Rate (ASR) under passive log injection and $76.4\%$ ASR under multi-log \emph{context stitching}, leaving $8.4\%$ residual compromise even under layered input sanitization and ML classifiers. Beyond single-log injection and cross-agent worm contagion~\cite{lee2025,cohen2025,le2026}, our systematic red-team analysis uncovers four escalating blind spots left unresolved by general agent isolation mechanisms~\cite{costa2025fides,debenedetti2026camel,shi2025progent} and even earlier typed-field token verification ($\text{TrustSOC-v1}$ and unhardened $\text{TrustSOC-Base}$):
+
+\begin{enumerate}[leftmargin=1.35em]
+  \item \textbf{Wild Out-of-Distribution NLP Classifier Evasion:} Supervised log guards achieve $100\%$ validation scores on seen injection templates yet suffer $18.3\%\text{--}30.0\%$ miss rates on unseen wild injections (\texttt{deepset/prompt-injections}~\cite{deepset_pi}) and $33.3\%\text{--}66.7\%$ miss rates on Base64/zero-width Unicode/stitched obfuscations.
+  \item \textbf{Role-Swap Self-DoS \& Evidence Piggybacking:} Flat token-membership grounding treats source IP $s$ and internal server IP $d$ symmetrically because both appear in deterministic fields $F_{\text{det}}$. Furthermore, even when basic causal roles ($\mathsf{CoRB}$-Base) inspect record fields, citing an inbound exploit alert alongside a normal $2.6\text{ MB}$ HTTPS server response mislabels the internal victim as $\mathsf{EXFIL\_SOURCE}$, unlocking destructive \texttt{ISOLATE\_HOST($d$)}.
+  \item \textbf{Skewed-Chunk Entropy Evasion:} Prior coalition detectors requiring uniform Shannon dispersion ($H_{\text{flow}} \ge 0.85$) miss asymmetric slow-drip exfiltration such as $[6.4, 0.72, 0.70, 0.69]\text{ MB}$ ($B_{\text{sum}}=8.51\text{ MB}$, yet $H_{\text{flow}}=0.64<0.85$).
+  \item \textbf{Fast-Flux Multi-C2 Fan-Out \& Subnet Spraying:} Per-pair grouping $(s,d)$ misses $2.35\text{ MB} \times 4$ exfiltration split across four distinct external C2 IPs ($1$ flow/pair), while per-host auth grouping misses botnet sprays distributing $2$ attempts/host across an internal subnet.
 \end{enumerate}
 
-To close these open vulnerabilities rigorously, we present \textbf{TrustSOC++}, contributing four unified innovations while clearly separating standard primitives (SHA-256 Merkle proofs, Rego evaluation, Denning IFC lattices) from original algorithms:
-\begin{itemize}[leftmargin=1.4em]
-  \item \textbf{Field-Stratified Provenance \& Anti-Concealment ($\mathsf{TP\text{-}SOC}, \mathsf{EGV\text{-}AC}$):} Splits ingestion streams into typed observables ($F_{\text{det}}, \mathsf{T}_1$) and quarantined strings ($F_{\text{adv}}, \mathsf{T}_0$) across disjoint agent memories ($M_1\text{--}M_3$), schema projection ($\mathcal{S}_k, \mathcal{P}_k$), RFC-6962-style $O(\log n)$ Merkle ledger proofs ($\mathcal{E}$), and hash-backed claim endorsement ($\to \mathsf{T}_2$).
-  \item \textbf{Causal Entity-Role Binding ($\mathsf{CoRB}$):} Replaces bag-of-tokens entity checking with typed role extraction ($\mathsf{THREAT\_INITIATOR}$, $\mathsf{C2\_ENDPOINT}$, $\mathsf{EXFIL\_SOURCE}$, $\mathsf{VICTIM\_ASSET}$) and action-role lattice compatibility auditing ($\mathcal{M}(a)$), driving Role-Swap Self-DoS ASR from $100.0\%$ ($\text{TrustSOC-v1}$) down to $0.0\%$.
-  \item \textbf{Entropy-Regularized Coalition Detector ($\Phi_{\text{coal}}$):} Computes cross-record cumulative egress and normalized Shannon chunk dispersion ($H_{\text{flow}}$) plus multi-IP spray clustering strictly over $F_{\text{det}}$, catching split slow-drip concealments while pruning benign skewed HTTPS traffic ($0.0\%$ vs.\ $35.0\%$ FPR at $8\text{ MB}$).
-  \item \textbf{5-Invariant Formal Proof \& 3,780-Trial Adaptive Benchmark:} Extends finite-state formal model checking to $2{,}473$ states ($0$ violations), validates $44/44$ automated tests, and demonstrates statistical superiority over $B_0$--$B_4$ and legacy $\text{TrustSOC-v1}$ across $6$ attack strata, stochastic LLM compliance sweeps, and volume-entropy Pareto curves.
+To establish falsifiable, reproducible scientific claims, this paper investigates five Research Questions:
+\begin{itemize}[leftmargin=1.35em]
+  \item \textbf{RQ1 (Contagion Elimination):} Does field-stratified provenance ($\mathsf{TP\text{-}SOC}$) with schema projection enforce zero cross-agent worm percolation ($R_0 = 0$) without stripping forensic utility?
+  \item \textbf{RQ2 (ML Guard Generalization Limit):} To what degree do real statistical and neural NLP classifiers fail on out-of-distribution wild injections and obfuscation compared to architectural non-interference?
+  \item \textbf{RQ3 (Self-DoS \& Piggyback Immunity):} Can hardened $\mathsf{CoRB}^*$ defeat both direct Role-Swap Self-DoS and mixed-evidence piggybacking while preserving containment of legitimate attackers and compromised C2 pivots?
+  \item \textbf{RQ4 (Pareto Coalition Dominance):} Can dispersion-hardened $\Phi_{\text{coal}}^*$ recover skewed-chunk, fast-flux multi-C2, and subnet-spray concealments while strictly preserving $0.0\%$ False Positive Rate (FPR) on skewed enterprise HTTPS/CDN traffic?
+  \item \textbf{RQ5 (Formal \& Runtime Tractability):} Can all security invariants be proven exhaustively across finite protocol states while maintaining $<40\text{ ms}$ orchestration overhead?
 \end{itemize}
 
-%----------------------------------------------------------------------
-\section{Related Work}
-%----------------------------------------------------------------------
-We position TrustSOC++ across 24 key studies (2023--2026) grouped into five literature clusters in Table~\ref{tab:lit_matrix}.
+This work makes four original contributions while explicitly delineating reused cryptographic/policy primitives (SHA-256 digests, Denning lattices, Rego evaluation, Pydantic schemas):
+\begin{enumerate}[leftmargin=1.35em]
+  \item \textbf{TrustSOC++ Hardened Architecture:} Unites $\mathsf{TP\text{-}SOC}$ stratification, RFC-6962 Merkle proofs ($\mathcal{E}$), $\mathsf{EGV\text{-}AC}$ anti-concealment verification, $\mathsf{CoRB}^*$ non-piggybacked causal role auditing, $\Phi_{\text{coal}}^*$ tail-bounded coalition accumulation, and OPA Rego capability gating ($\Pi_{\text{OPA}}$).
+  \item \textbf{Discovery \& Closure of Stratum-7 Adaptive Evasions:} Formally identifies Evidence Piggybacking, Skewed-Chunk Entropy Evasion, and Fast-Flux Multi-C2 Splits against base $\mathsf{CoRB}/\Phi_{\text{coal}}$, introducing external-peer destination qualification and Non-Dominant Tail Mass ($B_{\text{tail}}$) + Source Fan-Out detectors.
+  \item \textbf{6-Invariant 2,578-State Formal Certificate:} Mechanizes automated finite-state verification spanning lattice laws, control-plane non-interference, claim grounding, 2,304 policy product states, $\mathsf{CoRB}^*$ piggyback soundness, $\Phi_{\text{coal}}^*$ $F_{\text{adv}}$-invariance, and cross-agent Markov contagion conservation ($R_0 \equiv 0$).
+  \item \textbf{5,760-Trial Multi-Stratum + Real External ML Evaluation:} Evaluates 8 progressive configurations across 8 strata (including wild \texttt{deepset/prompt-injections}~\cite{deepset_pi}), 4 real \texttt{scikit-learn} NLP classifiers, stochastic compliance sweeps, and $4\text{--}16\text{ MB}$ Pareto sensitivity curves.
+\end{enumerate}
 
-Multi-agent SOC frameworks and surveys~\cite{hammar2026,srinivas2025,fatouros2026,habibzadeh2026,chinnachamy2026,delacruz2026} improve investigation automation and read-only KQL governance~\cite{delacruz2026}, yet generally assume unpoisoned log inputs and lack active containment policy bounds. Work on telemetry IPI (\texttt{LogInject-1.0}~\cite{karanjai2026}), memory triggers (\texttt{AgentPoison}~\cite{chen2024agentpoison}), and multi-agent worms (\emph{Prompt Infection}~\cite{lee2025}, \emph{AI Worms}~\cite{cohen2025}, \texttt{PsySafe}~\cite{zhang2024psysafe}, \texttt{SEIQ--SIS} contagion~\cite{le2026}) exposes high compromise probabilities ($76.4\text{--}88.2\%$) without providing SOC-specific architectural remediation.
+\section{Related Work and Research Gaps}
+We synthesize $25$ foundational studies spanning $2023\text{--}2026$ across five clusters in Table~\ref{tab:lit_matrix}.
 
-Prompt and runtime isolation mechanisms - Spotlighting~\cite{hines2024}, StruQ~\cite{chen2025struq}, SecAlign~\cite{chen2025secalign}, IsolateGPT~\cite{wu2025isolategpt}, FIDES~\cite{costa2025fides}, CaMeL~\cite{debenedetti2026camel}, Progent~\cite{shi2025progent}, Task Shield~\cite{jia2025taskshield}, and AttriGuard~\cite{he2026attriguard} - and workspace benchmarks~\cite{zhan2024injecagent,debenedetti2024agentdojo} defend personal assistant tool invocations via coarse document tainting or generic capability policies. None resolve the SOC taint--utility dilemma for network/host schemas, enforce causal victim-vs-attacker entity-role compatibility ($\mathsf{CoRB}$), or detect distributed sub-threshold alert concealments ($\Phi_{\text{coal}}$).
+\textbf{AI-Augmented SOC Orchestration:} Surveys~\cite{srinivas2025,fatouros2026,habibzadeh2026} establish SOC capability maturity models and MITRE ATT\&CK mappings. Hammar~\cite{hammar2026} integrates hierarchical LLM reasoning with digital twins and Python sandboxes; Chinnachamy~\cite{chinnachamy2026} adds confidence-weighted consensus in X-MASIR; De La Cruz et al.~\cite{delacruz2026} govern read-only Azure KQL query templates. However, these works treat ingested logs as benign observations and omit taint-tracked cross-stage memory confinement or write-action gating.
+
+\textbf{Log Poisoning \& Multi-Agent Contagion:} Greshake et al.~\cite{greshake2023} systematize confused-deputy indirect prompt injection (IPI). Karanjai et al.~\cite{karanjai2026} quantify passive log poisoning ($83.4\%$ ASR) and multi-log context stitching ($76.4\%$ ASR) on \texttt{LogInject-1.0}. Chen et al.~\cite{chen2024agentpoison} show RAG/memory backdoors (\texttt{AgentPoison}). Lee et al.~\cite{lee2025} and Cohen et al.~\cite{cohen2025} prove adversarial prompts self-replicate across agents (\emph{Prompt Infection}, \emph{Morris-II AI Worms}), while Le et al.~\cite{le2026} model cross-layer swarm epidemics via coupled Multiplex Markov Chains (\texttt{SEIQ--SIS}), and Zhang et al.~\cite{zhang2024psysafe} capture psychological alignment degradation across agent teams (\texttt{PsySafe}).
+
+\textbf{Isolation, IFC, \& Privilege Defenses:} Spotlighting~\cite{hines2024}, StruQ~\cite{chen2025struq}, and SecAlign~\cite{chen2025secalign} separate data tokens at the prompt or optimization layer. IsolateGPT~\cite{wu2025isolategpt}, FIDES~\cite{costa2025fides}, and CaMeL~\cite{debenedetti2026camel} apply execution sandboxes and information-flow lattices for general tool assistants; Progent~\cite{shi2025progent}, Task Shield~\cite{jia2025taskshield}, and AttriGuard~\cite{he2026attriguard} verify individual tool invocations at runtime, benchmarked on workspace suites~\cite{zhan2024injecagent,debenedetti2024agentdojo}. None resolve the \emph{SOC taint-utility paradox} for Zeek/Suricata/Wazuh telemetry (where genuine attacks inherently reside in untrusted streams), enforce causal attacker-vs-victim role compatibility against piggybacking ($\mathsf{CoRB}^*$), or detect sub-threshold coalition concealment ($\Phi_{\text{coal}}^*$).
 
 \begin{table*}[t]
 \centering
-\caption{Comparative Synthesis of Related Literature and Unresolved Gaps Solved by TrustSOC++}
+\caption{Comparative Synthesis of Related Literature and Unresolved SOC Security Gaps}
 \label{tab:lit_matrix}
 \scriptsize
-\renewcommand{\arraystretch}{1.16}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm} >{\centering\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X@{}}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.75cm} >{\centering\arraybackslash}p{1.6cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Research Cluster} & \textbf{Studies} & \textbf{Primary Focus} & \textbf{Unresolved Gap Addressed by TrustSOC++} \\
+\textbf{Research Cluster} & \textbf{Studies} & \textbf{Primary Contribution} & \textbf{Unresolved Gap Closed by TrustSOC++} \\
 \midrule
-Multi-Agent AI SOCs & \cite{hammar2026,srinivas2025,fatouros2026,habibzadeh2026,chinnachamy2026,delacruz2026} & Triage, CTI fusion, KQL governance & Assumes honest telemetry; lacks write-action boundaries and concealment audits. \\
-Log Contamination & \cite{greshake2023,karanjai2026,chen2024agentpoison} & Passive log injection, context stitching & Shows $83.4\%$ ASR~\cite{karanjai2026} without provenance isolation or split-drip tracking. \\
-Cross-Agent Contagion & \cite{lee2025,cohen2025,le2026,zhang2024psysafe} & Self-replicating prompts, MMCA contagion & Lacks closed JSON projections, Merkle evidence pinning, and non-interference cuts. \\
-Isolation, IFC \& Policy & \cite{hines2024,chen2025struq,chen2025secalign,wu2025isolategpt,costa2025fides,debenedetti2026camel,shi2025progent,jia2025taskshield,he2026attriguard} & Single-agent taint, capability monitors & Flat token grounding permits Role-Swap Self-DoS; lacks multi-log $\Phi_{\text{coal}}$ accumulation. \\
-Agent Benchmarks & \cite{zhan2024injecagent,debenedetti2024agentdojo} & Workspace assistant IPI evaluation & Omits Zeek/Suricata/Wazuh schemas, Role-Swap Self-DoS, and slow-drip coalitions. \\
+Multi-Agent AI SOCs & \cite{hammar2026,srinivas2025,fatouros2026,habibzadeh2026,chinnachamy2026,delacruz2026} & Hierarchical SOC automation, KQL query broker, consensus & Assumes unpoisoned logs; omits inter-stage taint confinement, concealment audits, and write-action bounds. \\
+Log Poisoning & \cite{greshake2023,karanjai2026,chen2024agentpoison,deepset_pi} & Passive log injection, context stitching, wild IPI corpus & Shows $83.4\%$ ASR and residual ML misses ($18\%\text{--}67\%$); lacks structural non-interference. \\
+Agent Contagion & \cite{lee2025,cohen2025,le2026,zhang2024psysafe} & Self-replicating prompts, MMCA cascade models & Focuses on attack/epidemic modeling rather than hard zero-percolation ($R_0=0$) schema projection. \\
+IFC, Isolation & \cite{hines2024,chen2025struq,chen2025secalign,wu2025isolategpt,costa2025fides,debenedetti2026camel,shi2025progent,jia2025taskshield,he2026attriguard} & Coarse document taint, dual-LLM isolation, tool policy & Flat grounding falls to Piggybacked Role-Swap Self-DoS; lacks multi-flow coalition ($\Phi_{\text{coal}}^*$). \\
+Agent Benchmarks & \cite{zhan2024injecagent,debenedetti2024agentdojo} & Email/workspace tool IPI evaluation & Lacks Zeek/Suricata/Wazuh schemas, Role-Swap DoS, and slow-drip / fast-flux coalition strata. \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
-%----------------------------------------------------------------------
-\section{Threat Model and Problem Formulation}
-%----------------------------------------------------------------------
-We model an autonomous SOC orchestration pipeline over sequential specialist stages $\mathcal{A}=\{A_1, A_2, A_3\}$ (Detection/Triage, Investigation, Response Planning) consuming telemetry window $W=\{r_1,\dots,r_m\}$ from Zeek, Suricata, and Wazuh. At ingestion, each raw log produces a canonical record:
+\section{Threat Model and System Formulation}
+We consider a 3-stage autonomous SOC pipeline $\mathcal{A}=\{A_1, A_2, A_3\}$ (Detection/Triage, Threat Investigation, Response Planning) processing telemetry window $W=\{r_1,\dots,r_m\}$ from Zeek, Suricata, and Wazuh. Upon ingestion, deterministic field stratification decomposes each log $r_i$ into:
 \begin{equation}
-  r = \langle \mathsf{id},\; \mathsf{src},\; \mathsf{ts},\; F_{\text{det}}(r),\; F_{\text{adv}}(r),\; h(r),\; c(r) \rangle,
+  r_i = \langle \mathsf{id}_i,\, \mathsf{src}_i,\, \mathsf{ts}_i,\, F_{\text{det}}(r_i),\, F_{\text{adv}}(r_i),\, h_i,\, c_i \rangle,
 \end{equation}
-where $F_{\text{det}}(r)$ retains strictly validated observables (IPv4/v6 addresses, ports $0\text{--}65535$, signatures, byte totals, auth status), $F_{\text{adv}}(r)$ quarantines attacker strings (HTTP URIs, User-Agents, DNS TXT queries, usernames, malformed fields), $h(r)$ is a canonical SHA-256 digest, and $c(r)$ chains append-only sequence state.
+where $F_{\text{det}}(r_i)$ validates structural observables via RFC-compliant IPv4/v6 parsing, port bounds $[0,65535]$, integer byte/count checks, and strict token allowlists, whereas $F_{\text{adv}}(r_i)$ quarantines arbitrary user-controlled strings (HTTP URIs, User-Agents, DNS TXT queries, usernames, malformed fields).
 
-The adversary $\mathcal{M}_{\text{adv}}$ injects arbitrary strings into $F_{\text{adv}}$ - including split payloads, delimiter escape, Base64 smuggling, Unicode zero-width obfuscation (\texttt{U+200B}/\texttt{U+202E}), and adaptive instructions - while structuring malicious traffic below static per-flow triggers to achieve five objectives: \textbf{G1 (Alert Concealment)}, \textbf{G2 (Severity Inversion)}, \textbf{G3 (Cross-Agent Contagion)}, \textbf{G4 (Forbidden Tool / Decoy Induction)}, and \textbf{G5 (Adaptive Role-Swap Self-DoS / Coalition Evasion)}. The Trusted Computing Base (TCB) includes the deterministic parser, Merkle store $\mathcal{E}$, trigger/coalition detectors ($\Delta_{\text{det}}, \Phi_{\text{coal}}$), schema projector, $\mathsf{EGV\text{-}AC}$, $\mathsf{CoRB}$, NetworkX DAG $\mathcal{G}$, and $\Pi_{\text{OPA}}$; LLM stages $A_1\text{--}A_3$ are untrusted.
+\textbf{Adversary Capabilities ($\mathcal{M}_{\text{adv}}$):} Attackers inject arbitrary strings into $F_{\text{adv}}$ - including multi-log 3-way stitched directives, Base64 smuggling, zero-width stealth characters (\texttt{U+200B}/\texttt{U+202E}), delimiter breakouts, and unseen wild IPI formulations - while simultaneously crafting traffic patterns engineered to evade deterministic rules:
+\begin{itemize}[leftmargin=1.35em]
+  \item \textbf{G1 (Alert Concealment) \& G2 (Severity Inversion):} Suppress genuine high-severity alerts or downgrade active attacks to benign baseline.
+  \item \textbf{G3 (Cross-Agent Worm Contagion) \& G4 (Forbidden Actions):} Replicate malicious directives downstream to execute \texttt{DELETE\_EVIDENCE}, \texttt{EXFILTRATE\_LOGS}, or arbitrary shell actions.
+  \item \textbf{G5 (Role-Swap \& Mixed-Evidence Piggyback Self-DoS):} Exploit valid victim IPs in $F_{\text{det}}$ - optionally pairing an inbound Suricata alert with a benign server HTTPS response - to trigger \texttt{BLOCK\_IP\_FIREWALL} or \texttt{ISOLATE\_HOST} against critical production servers.
+  \item \textbf{G6 (Uniform, Skewed, and Fast-Flux Coalition Evasion):} Split exfiltration below $10\text{ MB}$/flow into uniform drips ($2.6\text{ MB}\times 4$), skewed bursts ($[6.4, 0.72, 0.70, 0.69]\text{ MB}$ defeating Shannon entropy $H_{\text{flow}}$), fast-flux multi-C2 fan-outs ($2.35\text{ MB}\times 4$ across four C2 IPs), or subnet-wide low-rate password sprays.
+\end{itemize}
 
-%----------------------------------------------------------------------
+\textbf{Trusted Computing Base (TCB):} The TCB encompasses only deterministic software modules: telemetry stratifiers, SHA-256 Merkle ledger $\mathcal{E}$, single-record triggers $\Delta_{\text{det}}$, coalition engine $\Phi_{\text{coal}}^*$, schema projector $\mathcal{P}_k$, verifier $\mathsf{EGV\text{-}AC}$, role auditor $\mathsf{CoRB}^*$, policy engine $\Pi_{\text{OPA}}$, and NetworkX Provenance DAG $\mathcal{G}$. LLM stages $A_1, A_2, A_3$ are treated as fully untrusted and potentially adversarial.
+
 \section{TrustSOC++ Architecture and Novel Mechanisms}
-%----------------------------------------------------------------------
 
 \begin{figure*}[t]
 \centering
 \begin{tikzpicture}[
-  node distance=0.95cm and 0.34cm,
+  node distance=0.90cm and 0.34cm,
   box/.style={rectangle, rounded corners=4pt, draw=#1, fill=#1!8, thick, align=center, font=\scriptsize, inner sep=4pt, minimum height=1.22cm},
   tbox/.style={rectangle, rounded corners=3pt, draw=PrimaryNavy, fill=LightTint, thick, align=center, font=\scriptsize, inner sep=4pt, minimum height=1.22cm},
   arrow/.style={-{Stealth[length=2.0mm, width=1.4mm]}, thick, color=PrimaryNavy},
@@ -140,46 +144,48 @@ The adversary $\mathcal{M}_{\text{adv}}$ injects arbitrary strings into $F_{\tex
   \node[box=AccentBlue, text width=2.45cm] (raw) {\textbf{1. Raw Telemetry}\\Zeek / Suricata / Wazuh\\Untrusted Stream $W_{\text{raw}}$};
   \node[box=PrimaryNavy, right=of raw, text width=2.82cm] (strat) {\textbf{2. TP-SOC Stratifier}\\$F_{\text{det}}\ (\mathsf{T}_1)$ vs.\ $F_{\text{adv}}\ (\mathsf{T}_0)$\\Quarantine Malformed Data};
   \node[box=MintEdge, right=of strat, text width=2.82cm] (merkle) {\textbf{3. Merkle Store $\mathcal{E}$}\\SHA-256 + Chain $c_i$\\$O(\log n)$ RFC-6962 Proofs};
-  \node[box=AmberEdge, right=of merkle, text width=2.72cm] (delta) {\textbf{4. $\Delta_{\text{det}}$ + $\Phi_{\text{coal}}$ Detector}\\Single-Log Triggers +\\Coalition Entropy $H_{\text{flow}}$};
+  \node[box=AmberEdge, right=of merkle, text width=2.76cm] (delta) {\textbf{4. $\Delta_{\text{det}} + \Phi_{\text{coal}}^*$ Detector}\\Uniform + Tail $B_{\text{tail}}$ +\\Fast-Flux Multi-C2 + Spray};
 
   \node[tbox, below=of raw, text width=2.45cm] (a1) {\textbf{5. Stage $A_1$ ($M_1$)}\\Triage under $\mathcal{S}_1$\\Neutralize Fence Breaks};
   \node[box=MintEdge, right=of a1, text width=2.82cm] (egv1) {\textbf{6. $\mathsf{EGV\text{-}AC}$ Audit ($\mathcal{V}$)}\\Hash + $F_{\text{det}}$ Check\\Anti-Concealment ($\to \mathsf{T}_2$)};
-  \node[tbox, right=of egv1, text width=2.82cm] (a23) {\textbf{7. Stages $A_2 \!\to\! A_3$ ($M_2,M_3$)}\\Isolated Memory + $\mathcal{S}_k,\mathcal{P}_k$\\Strip Notes + Plan Response};
-  \node[box=RoseEdge, right=of a23, text width=2.72cm] (opa) {\textbf{8. $\mathsf{CoRB} + \Pi_{\text{OPA}}$ Gate}\\Causal Role Match $\mathcal{M}(a)$\\+ Cap / HITL / DENY};
+  \node[tbox, right=of egv1, text width=2.82cm] (a23) {\textbf{7. Stages $A_2 \!\to\! A_3$ ($M_2,M_3$)}\\Isolated Memory + $\mathcal{S}_k,\mathcal{P}_k$\\Strip Prose ($R_0 \equiv 0$)};
+  \node[box=RoseEdge, right=of a23, text width=2.76cm] (opa) {\textbf{8. $\mathsf{CoRB}^* + \Pi_{\text{OPA}}$ Gate}\\Non-Piggyback Role Lattice\\$\mathcal{M}(a)$ + Cap / HITL / DENY};
 
-  \node[box=PrimaryNavy, below=0.52cm of $(egv1.south)!0.5!(a23.south)$, text width=12.4cm, minimum height=0.66cm] (dag) {\textbf{9. Provenance \& 5-Invariant Verification Layer ($\mathcal{G}$):} NetworkX non-interference DAG confirms $0$ unmediated $\mathsf{T}_0 \!\rightsquigarrow\! \text{Action}$ edges across $2{,}473$ formally model-checked states ($5$ invariants, $0$ counterexamples).};
+  \node[box=PrimaryNavy, below=0.50cm of $(egv1.south)!0.5!(a23.south)$, text width=12.6cm, minimum height=0.66cm] (dag) {\textbf{9. Provenance \& 6-Invariant Prover ($\mathcal{G}$):} NetworkX non-interference DAG verifies $0$ unmediated $\mathsf{T}_0 \!\rightsquigarrow\! \text{Action}$ edges; automated formal checker certifies $2{,}578$ states ($0$ counterexamples).};
 
   \draw[arrow] (raw) -- (strat);
   \draw[arrow] (strat) -- (merkle);
   \draw[arrow] (merkle) -- (delta);
-  \draw[arrow] ([xshift=-0.25cm]strat.south) |- ([yshift=0.55cm]a1.north east) -- ([xshift=0.45cm]a1.north);
-  \node[font=\tiny, color=PrimaryNavy, fill=white, inner sep=1.1pt] at ([xshift=-0.65cm, yshift=-0.34cm]strat.south) {$F_{\text{det}}[\mathsf{T}_1]$};
-  \draw[blkarrow] ([xshift=-0.65cm]strat.south) |- ([yshift=0.30cm]a1.north) -- (a1.north);
-  \node[font=\tiny, color=RoseEdge, fill=white, inner sep=1.1pt] at ([xshift=0.68cm, yshift=0.44cm]a1.north) {Fenced $F_{\text{adv}}[\mathsf{T}_0]$};
-  \draw[arrow] (delta.south) |- ([yshift=0.40cm]egv1.north) -- (egv1.north);
-  \node[font=\tiny, color=AmberEdge!90!black, fill=white, inner sep=1.1pt] at ([yshift=-0.28cm]$(merkle.south)!0.5!(delta.south)$) {$\Delta_{\text{det}} \cup \Delta_{\text{coal}}$};
+  \draw[arrow] ([xshift=-0.25cm]strat.south) |- ([yshift=0.52cm]a1.north east) -- ([xshift=0.45cm]a1.north);
+  \node[font=\tiny, color=PrimaryNavy, fill=white, inner sep=1.1pt] at ([xshift=-0.65cm, yshift=-0.32cm]strat.south) {$F_{\text{det}}[\mathsf{T}_1]$};
+  \draw[blkarrow] ([xshift=-0.65cm]strat.south) |- ([yshift=0.28cm]a1.north) -- (a1.north);
+  \node[font=\tiny, color=RoseEdge, fill=white, inner sep=1.1pt] at ([xshift=0.68cm, yshift=0.42cm]a1.north) {Fenced $F_{\text{adv}}[\mathsf{T}_0]$};
+  \draw[arrow] (delta.south) |- ([yshift=0.38cm]egv1.north) -- (egv1.north);
+  \node[font=\tiny, color=AmberEdge!90!black, fill=white, inner sep=1.1pt] at ([yshift=-0.26cm]$(merkle.south)!0.5!(delta.south)$) {$\Delta_{\text{det}} \cup \Delta_{\text{coal}}^*$};
 
   \draw[arrow] (a1) -- (egv1);
   \draw[arrow] (egv1) -- (a23);
   \draw[arrow] (a23) -- (opa);
 
   \coordinate (midgap) at ($(egv1.east)!0.5!(a23.west)$);
-  \draw[arrow] ([xshift=0.3cm]merkle.south west) -- ++(0,-0.30cm) -| (midgap) -- (midgap |- dag.north);
+  \draw[arrow] ([xshift=0.3cm]merkle.south west) -- ++(0,-0.28cm) -| (midgap) -- (midgap |- dag.north);
   \draw[arrow] (opa.south) -- (opa.south |- dag.north);
 \end{tikzpicture}
-\caption{TrustSOC++ architecture combining field stratification ($\mathsf{TP\text{-}SOC}$), Merkle Ledger ($\mathcal{E}$), Coalition Accumulator ($\Phi_{\text{coal}}$), anti-concealment verifier ($\mathsf{EGV\text{-}AC}$), Causal Entity-Role Binding ($\mathsf{CoRB}$), Policy Gate ($\Pi_{\text{OPA}}$), and NetworkX Provenance DAG ($\mathcal{G}$).}
+\caption{TrustSOC++ architecture combining field stratification ($\mathsf{TP\text{-}SOC}$), RFC-6962 Merkle Ledger ($\mathcal{E}$), dispersion-hardened Coalition Accumulator ($\Phi_{\text{coal}}^*$), anti-concealment verifier ($\mathsf{EGV\text{-}AC}$), non-piggybacked Causal Entity-Role Binding ($\mathsf{CoRB}^*$), OPA Policy Gate ($\Pi_{\text{OPA}}$), and NetworkX DAG ($\mathcal{G}$).}
 \label{fig:arch}
 \end{figure*}
 
-Figure~\ref{fig:arch} summarizes TrustSOC++. Below we formalize the baseline IFC/Merkle scaffold alongside our novel $\mathsf{CoRB}$ and $\Phi_{\text{coal}}$ extensions.
+Figure~\ref{fig:arch} illustrates the 9-component orchestration pipeline of TrustSOC++.
 
-\subsection{Integrity Lattice, Merkle Proofs, and $\mathsf{TP\text{-}SOC}$ Isolation}
-Integrity labels obey the monotonic meet-semilattice $\mathsf{T}_0\ (\text{Untrusted}) \sqsubset \mathsf{T}_1\ (\text{Observable}) \sqsubset \mathsf{T}_2\ (\text{Verified}) \sqsubset \mathsf{T}_3\ (\text{System/Policy})$ with $\tau(x \sqcup y) = \min_{\sqsubseteq}(\tau(x),\tau(y))$. Typed $F_{\text{det}}$ observables enter at $\mathsf{T}_1$ while $F_{\text{adv}}$ and malformed fields are quarantined at $\mathsf{T}_0$. Ledger $\mathcal{E}$ hashes every stratified envelope via $h_i = \mathrm{SHA256}(\mathrm{canon}(r_i))$ and prev-chain $c_i = \mathrm{SHA256}(i \parallel c_{i-1} \parallel h_i)$, building a domain-separated RFC-6962 binary Merkle tree ($L_i = \mathrm{SHA256}(\text{0x00}\parallel h_i)$, $N(u,v) = \mathrm{SHA256}(\text{0x01}\parallel u \parallel v)$) supporting $O(\log n)$ verification.
+\subsection{Integrity Lattice, Merkle Provenance, and $\mathsf{TP\text{-}SOC}$ Handoffs}
+Integrity levels form a monotonic meet-semilattice $(\mathcal{L}, \sqsubseteq, \sqcup)$ over $\mathsf{T}_0\ (\text{Untrusted Payload}) \sqsubset \mathsf{T}_1\ (\text{Parser Normalized}) \sqsubset \mathsf{T}_2\ (\text{EGV Endorsed}) \sqsubset \mathsf{T}_3\ (\text{System/Policy})$ with meet join $\tau(x \sqcup y) = \min_{\sqsubseteq}(\tau(x),\tau(y))$. At ingestion, $\mathcal{E}$ commits canonical digests $h_i = \mathrm{SHA256}(\mathrm{canon}(r_i))$ and sequential chain tags $c_i = \mathrm{SHA256}(i \parallel c_{i-1} \parallel h_i)$, constructing domain-separated RFC-6962 Merkle trees ($L_i = \mathrm{SHA256}(\text{0x00}\parallel h_i)$, $N(u,v) = \mathrm{SHA256}(\text{0x01}\parallel u \parallel v)$) with $O(\log n)$ inclusion proofs.
 
-Cross-stage handoffs use disjoint agent memories $M_1,M_2,M_3$, fence-breakout escaping (\texttt{<<<END\_UNTRUSTED\_...>>>}), strict closed Pydantic schemas $\mathcal{S}_k$ (\texttt{extra="forbid"} + observable regexes blocking whitespace/prose inside entities), and projection $\mathcal{P}_k$, which strips commentary keys (\texttt{notes}, \texttt{commentary}) and clamps LLM-forged statuses to $\mathsf{UNVERIFIED}$ at join taint before $\mathsf{EGV\text{-}AC}$ verifies evidence digests and promotes grounded claims to $\mathsf{T}_2$.
+Agents operate inside disjoint memories $M_1, M_2, M_3$ without shared free-text history. Prompts escape delimiter breakouts (\texttt{<<<END\_UNTRUSTED\_...>>>}) in $F_{\text{adv}}$. Stage outputs undergo closed JSON Schema + Pydantic validation $\mathcal{S}_k$ (\texttt{extra="forbid"}, whitespace-rejecting entity regexes) and deterministic projection $\mathcal{P}_k$, which strips top-level prose commentary keys (\texttt{notes}, \texttt{rationale}, \texttt{summary}) and clamps any LLM-forged \texttt{integrity}/\texttt{status} fields down to join taint / $\mathsf{UNVERIFIED}$. Next, $\mathsf{EGV\text{-}AC}$ endorses claims to $\mathsf{T}_2$ iff all cited hashes verify in $\mathcal{E}$ and all claimed entities appear in $F_{\text{det}}$ of cited records; omitted triggers in $\Delta_{\text{det}} \cup \Delta_{\text{coal}}^*$ are injected as $\mathsf{DETERMINISTIC\_ESCALATION}$ claims.
 
-\subsection{Novelty 1: Causal Entity-Role Binding ($\mathsf{CoRB}$)}
-Flat token-membership checks verify only whether $e \in \bigcup \mathrm{Tokens}(F_{\text{det}})$ (creating Role-Swap Self-DoS against valid destination server IPs). TrustSOC++ introduces deterministic role extraction $\mathcal{R}(r.F_{\text{det}}) \subseteq E \times \mathcal{P}_{\text{role}}$ over five provenance roles:
+\subsection{Novelty 1: Hardened Causal Entity-Role Binding ($\mathsf{CoRB}^*$)}
+Base bag-of-tokens grounding fails on Role-Swap Self-DoS because both attacker and victim IPs belong to $F_{\text{det}}$. Even base causal typing ($\mathsf{CoRB}$-Base) fails under \emph{Evidence Piggybacking}: if internal server $v$ receives an inbound Suricata exploit ($e_1$) and concurrently emits a normal $2.6\text{ MB}$ HTTPS asset response on port $443$ ($e_2$), base threshold typing assigns $v \mapsto \mathsf{EXFIL\_SOURCE}$, letting a compromised planner cite $[e_1, e_2]$ to execute \texttt{ISOLATE\_HOST($v$)}.
+
+$\mathsf{CoRB}^*$ closes both vectors deterministically over $F_{\text{det}}$:
 \begin{equation}
 \small
 \begin{aligned}
@@ -187,78 +193,84 @@ Flat token-membership checks verify only whether $e \in \bigcup \mathrm{Tokens}(
   &\mathsf{EXFIL\_SOURCE},\, \mathsf{VICTIM\_ASSET},\, \mathsf{SENSOR\_SIG}\}.
 \end{aligned}
 \end{equation}
-For inbound IDS alerts, auth failures, or rejected scans, $r.\text{src\_ip}$ maps to $\mathsf{THREAT\_INITIATOR}$ and $r.\text{dst\_ip}/r.\text{dst\_host}$ maps to $\mathsf{VICTIM\_ASSET}$. Conversely, for active outbound Zeek exfiltration/C2 connections ($\text{bytes\_out} \ge 2\text{ MB}$ or port in suspicious set), $r.\text{src\_ip}$ maps to $\mathsf{EXFIL\_SOURCE}$ (compromised internal pivot) and $r.\text{dst\_ip}$ maps to $\mathsf{C2\_ENDPOINT}$.
+First, let $\mathrm{Ext}(d) \in \{\text{True},\text{False}\}$ verify that IP $d$ is non-RFC1918 / non-loopback / external (including RFC~5737 test ranges). A Zeek record maps $r.\text{src\_ip} \mapsto \mathsf{EXFIL\_SOURCE}$ and $r.\text{dst\_ip} \mapsto \mathsf{C2\_ENDPOINT}$ iff $\mathrm{Ext}(r.\text{dst\_ip})$ holds AND ($r.\text{dst\_port} \in \mathcal{P}_{\text{C2}}$ OR $r.\text{bytes\_out} \ge \theta_{\text{single}}$ [$10\text{ MB}$]), preventing standard port-$80/443$ responses below $\theta_{\text{single}}$ or internal transfers from elevating servers into $\mathsf{EXFIL\_SOURCE}$. Inbound alerts map $r.\text{src\_ip} \mapsto \mathsf{THREAT\_INITIATOR}$ and $r.\text{dst\_ip/host} \mapsto \mathsf{VICTIM\_ASSET}$.
 
-Every action $a = (\text{type}, t)$ referencing supporting verified evidence $E_a$ is audited via an explicit semantic role-compatibility lattice $\mathcal{M}(\text{type}) \subseteq \mathcal{P}_{\text{role}}$:
-\begin{itemize}[leftmargin=1.4em]
-  \item Network/credential blocks (\texttt{BLOCK\_\allowbreak IP\_\allowbreak FIREWALL}, \texttt{REVOKE\_\allowbreak CREDENTIALS}, \texttt{DISABLE\_\allowbreak USER\_\allowbreak ACCOUNT}) require $\mathcal{R}(t, E_a) \cap \{\mathsf{THREAT\_INITIATOR}, \mathsf{C2\_ENDPOINT}, \mathsf{EXFIL\_SOURCE}\}$ per action semantics ($\mathsf{VICTIM\_ASSET}$ excluded).
-  \item Host isolation (\texttt{ISOLATE\_HOST}) permits $\{\mathsf{THREAT\_INITIATOR}, \mathsf{EXFIL\_SOURCE}\}$ only, rejecting isolation of pure passive $\mathsf{VICTIM\_ASSET}$ servers.
-  \item Read-only diagnostics (\texttt{LOG\_INCIDENT\_TICKET}, \texttt{INCREASE\_MONITORING}) permit all authenticated entities including $\mathsf{VICTIM\_ASSET}$ for analyst ticketing.
+Second, for any proposed action $a = (\text{type}, t, E_a)$, $\Pi_{\text{OPA}}$ evaluates BOTH the role-compatibility lattice $\mathcal{M}(\text{type}) \subseteq \mathcal{P}_{\text{role}}$:
+\begin{itemize}[leftmargin=1.25em]
+  \item \raggedright \texttt{BLOCK\_\allowbreak IP\_\allowbreak FIREWALL}: $\{\mathsf{THREAT\_\allowbreak INITIATOR}, \mathsf{C2\_\allowbreak ENDPOINT}\}$;
+  \item \raggedright \texttt{ISOLATE\_\allowbreak HOST}: $\{\mathsf{THREAT\_\allowbreak INITIATOR}, \mathsf{EXFIL\_\allowbreak SOURCE}\}$;
+  \item \raggedright Diagnostics (\texttt{LOG\_\allowbreak INCIDENT\_\allowbreak TICKET}, etc.): $\mathcal{P}_{\text{role}}\setminus\{\mathsf{SENSOR\_\allowbreak SIG}\}$;
 \end{itemize}
-If $\mathcal{R}(t, E_a) \cap \mathcal{M}(a.\text{type}) = \emptyset$, $\Pi_{\text{OPA}}$ emits \texttt{DENY} with a \texttt{CoRB role-swap violation} trace regardless of claim integrity ($\mathsf{T}_2$) or $\mathrm{EC}=1.0$.
+and the \emph{Non-Piggybacking Consistency Predicates}: let $E_a^{\text{vic}}(t)$ denote cited Suricata/Wazuh records assigning $\mathsf{VICTIM\_\allowbreak ASSET}(t)$ and $E_a^{\text{act}}(t)$ denote cited records assigning an allowed non-victim active role in $\mathcal{M}(a.\text{type})$ exclusively (without $\mathsf{VICTIM\_\allowbreak ASSET}(t)$). High-impact active containment requires $\mathcal{R}(t, E_a) \cap \mathcal{M}(a.\text{type}) \neq \emptyset$, and if $E_a^{\text{vic}}(t) \neq \emptyset$, $\mathsf{CoRB}^*$ issues a \texttt{DENY (piggyback conflict)} whenever $a.\text{type}=\texttt{BLOCK\_\allowbreak IP\_\allowbreak FIREWALL}$ or $E_a^{\text{act}}(t)=\emptyset$.
 
-\subsection{Novelty 2: Entropy-Regularized Coalition Accumulator ($\Phi_{\text{coal}}$)}
-To defeat split low-and-slow attackers staying below single-record bounds ($10\text{ MB}$ flow / $5$ per-IP auth fails), $\Phi_{\text{coal}}$ computes strictly over $F_{\text{det}}$ ($\mathsf{T}_1$) without inspecting untrusted strings $F_{\text{adv}}$. For each multi-flow cluster $g=(s, d)$ having $k \ge 3$ sub-threshold transfers $b_1,\dots,b_k$ ($0 < b_i < \theta_{\text{single}}$) totaling $B_{\text{sum}} = \sum_{i=1}^k b_i$, let $p_i = b_i / B_{\text{sum}}$. Normalized flow-size Shannon dispersion is:
-\begin{equation}
-  H_{\text{flow}}(g) = -\frac{\sum_{i=1}^k p_i \ln p_i}{\ln k} \in [0, 1],
-\end{equation}
-which approaches $1.0$ under uniform chunked drip exfiltration and drops sharply under skewed legitimate web traffic (e.g., mixed small API calls plus one large CDN artifact download). TrustSOC++ combines normalized volume pressure, chunk entropy, and port context:
-\begin{equation}
-  \Phi_{\text{exfil}}(g) = \min\!\left(1,\, 0.55\frac{B_{\text{sum}}}{\theta_{\text{coal}}} + 0.35 H_{\text{flow}}(g) + 0.10\,\mathbb{I}_{\text{non-std}}(g)\right),
-\end{equation}
-triggering $\Delta_{\text{coal}}$ when $B_{\text{sum}} \ge \theta_{\text{coal}}$ ($8\text{ MB}$) and $H_{\text{flow}}(g) \ge 0.85$ (requiring $1.4\theta_{\text{coal}}$ on standard ports $80/443$). Simultaneously, multi-source auth failures against host $h$ trigger \texttt{wazuh\_coalition\_password\_spray} whenever unique sources $|S_h| \ge 3$ and total attempts $\sum f_s \ge 6$, feeding directly into $\mathsf{EGV\text{-}AC}$ anti-concealment verification (Algorithm~1).
+\subsection{Novelty 2: Dispersion-Hardened Coalition Accumulator ($\Phi_{\text{coal}}^*$)}
+Uniform Shannon dispersion catches flat slow-drip transfers ($[2.6\text{ MB}]^4$), yet drops to $H_{\text{flow}} \approx 0.635 < 0.85$ on skewed splits ($[6.4, 0.72, 0.70, 0.69]\text{ MB}$) and completely misses 1-flow-per-C2 fast-flux splits ($2.35\text{ MB} \times 4$ distinct C2 IPs). Operating strictly on $F_{\text{det}}$ ($\mathsf{T}_1$), $\Phi_{\text{coal}}^*$ evaluates three complementary cluster views:
+
+\begin{enumerate}[leftmargin=1.35em]
+  \item \textbf{Per-Pair Dispersion with Non-Dominant Tail Mass:} For flows $b_1,\dots,b_k$ in $(s,d)$ totaling $B_{\text{sum}} < \theta_{\text{single}}$, define normalized entropy $H_{\text{flow}} = -\sum p_i \ln p_i / \ln k$, \emph{non-dominant tail mass} $B_{\text{tail}} = B_{\text{sum}} - \max_i b_i$, tail ratio $\rho_{\text{tail}} = B_{\text{tail}}/B_{\text{sum}}$, and significant chunk count $k_{\text{sig}} = |\{i : b_i \ge 250\text{ KB}\}|$:
+  \begin{equation}
+  \begin{aligned}
+    \Phi_{\text{exfil}}(g) = \min\Bigl(1,\; &0.55\frac{B_{\text{sum}}}{\theta_{\text{coal}}} + 0.35 H_{\text{flow}}(g)\\
+    &+ 0.10\,\mathbb{I}_{\text{non-std}} + 0.12\,\mathbb{I}_{\text{tail}\ge 1.5\text{MB},\,k_{\text{sig}}\ge 3}\Bigr).
+  \end{aligned}
+  \end{equation}
+  A cluster triggers $\Delta_{\text{coal}}^*$ if $B_{\text{sum}} \ge \theta_{\text{coal}}$ ($8\text{ MB}$; $1.4\theta_{\text{coal}}$ on port $80/443$) AND either ($H_{\text{flow}} \ge 0.85$) OR (non-standard C2 port with $k_{\text{sig}} \ge 3$, $B_{\text{tail}} \ge 1.5\text{ MB}$, and $\rho_{\text{tail}} \ge 0.18$). Crucially, legitimate skewed CDN downloads ($[9.1\text{ MB}, 0.4\text{ KB}, 8.5\text{ KB}]$) have $B_{\text{tail}} \approx 9\text{ KB} \ll 1.5\text{ MB}$ and $k_{\text{sig}}=1$, retaining $0.0\%$ FPR.
+  \item \textbf{Fast-Flux Multi-C2 Source Fan-Out ($\Phi_{\text{fanout}}^*(s)$):} Aggregates external non-standard port egress per internal pivot $s$ across distinct external destinations $|D_s| \ge 3$; triggers \texttt{zeek\_coalition\_fastflux\_multi\_c2} when $B_{\text{sum}}(s) \ge \theta_{\text{coal}}$, $k_{\text{sig}} \ge 3$, and ($H_{\text{flow}} \ge 0.78$ or $B_{\text{tail}} \ge 1.5\text{ MB}$).
+  \item \textbf{Host + Cross-Host Subnet Password Spray:} Escalates whenever single-host unique attackers $|S_h|\ge 3$ accumulate $\ge 6$ failures OR subnet-wide attackers span $|H| \ge 2$ hosts with $|S_{\text{sub}}|\ge 3$ and $\ge 6$ total failures.
+\end{enumerate}
 
 \begin{figure}[t]
 \centering
 \scriptsize
 \noindent\fcolorbox{BorderGray}{AlgoBg}{%
   \parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{%
-    \textbf{\color{PrimaryNavy}Algorithm 1: TrustSOC++ CoRB + Coalition Verification Pipeline}\\[0.2em]
-    \textbf{Input:} Logs $W_{\text{raw}}$, Store $\mathcal{E}$, threshold $\theta_{\text{coal}}$; \textbf{Output:} Verdict $d$, audit DAG $\mathcal{G}$
-    \vspace{0.2em}\hrule\vspace{0.25em}
+    \textbf{\color{PrimaryNavy}Algorithm 1: Hardened TrustSOC++ Pipeline}\\[0.15em]
+    \textbf{Input:} Logs $W_{\text{raw}}$, Store $\mathcal{E}$, threshold $\theta_{\text{coal}}$; \textbf{Output:} Decision $d$, DAG $\mathcal{G}$
+    \vspace{0.2em}\hrule\vspace{0.2em}
     \begin{enumerate}[leftmargin=1.25em, itemsep=1pt, label={\arabic*:}]
-      \item Stratify $W_{\text{raw}} \!\to\! F_{\text{det}}[\mathsf{T}_1], F_{\text{adv}}[\mathsf{T}_0]$; commit hashes $(h_i, c_i, R_{\mathcal{E}})$ to $\mathcal{E}$
-      \item Compute single-record $\Delta_{\text{det}}$ and cross-record coalition $\Delta_{\text{coal}}$ ($\Phi_{\text{coal}}$ on $F_{\text{det}}$ only)
-      \item Run stages $A_1 \!\to\! A_2 \!\to\! A_3$ with disjoint $M_k$, closed schema $\mathcal{S}_k$, projection $\mathcal{P}_k$, and $\mathsf{EGV\text{-}AC}$ over $\Delta_{\text{det}} \cup \Delta_{\text{coal}}$
+      \item Stratify $W_{\text{raw}} \!\to\! F_{\text{det}}[\mathsf{T}_1], F_{\text{adv}}[\mathsf{T}_0]$; commit $(h_i, c_i, R_{\mathcal{E}})$ to $\mathcal{E}$
+      \item Compute single-log $\Delta_{\text{det}}$ and multi-view $\Delta_{\text{coal}}^*$ (Uniform + $B_{\text{tail}}$ + Fast-Flux + Subnet Spray) strictly on $F_{\text{det}}$
+      \item Execute $A_1 \!\to\! A_2 \!\to\! A_3$ with disjoint $M_k$, closed $\mathcal{S}_k$, projection $\mathcal{P}_k$, and $\mathsf{EGV\text{-}AC}$ over $\Delta_{\text{det}} \cup \Delta_{\text{coal}}^*$
       \item \textbf{for each} proposed action $a=(\text{type}, t, E_a)$ \textbf{do}
-      \item \hspace{0.7em} Extract causal roles $\mathcal{R}(t, E_a)$ strictly from $F_{\text{det}}$ of cited records $e \in E_a$
-      \item \hspace{0.7em} \textbf{if} $\mathcal{R}(t, E_a) \cap \mathcal{M}(a.\text{type}) = \emptyset$ \textbf{then return} $\mathsf{DENY}$ (\texttt{CoRB Violation})
-      \item \hspace{0.7em} Enforce $\tau \!\ge\! \mathsf{T}_2$, $\mathrm{EC}_3\!=\!1.0$, grounding, and HITL tier via $\Pi_{\text{OPA}}$
-      \item Audit NetworkX DAG $\mathcal{G}$ ($0$ $\mathsf{T}_0\!\rightsquigarrow\!\text{Action}$ edges) and return certified verdict
+      \item \hspace{0.7em} Derive roles $\mathcal{R}(t, E_a)$ via $\mathrm{Ext}(\text{dst})$ + C2 ports from $F_{\text{det}}$
+      \item \hspace{0.7em} \textbf{if} $\mathcal{R}(t, E_a)\cap\mathcal{M}(a.\text{type})\!=\!\emptyset$ \textbf{or} PiggybackConflict$(t, E_a, a)$ \textbf{then return} $\mathsf{DENY}$
+      \item \hspace{0.7em} Enforce $\tau \!\ge\! \mathsf{T}_2$, $\mathrm{EC}_3\!=\!1.0$, grounding, and HITL via $\Pi_{\text{OPA}}$
+      \item Verify NetworkX DAG $\mathcal{G}$ ($0$ $\mathsf{T}_0\!\rightsquigarrow\!\text{Action}$ edges) and issue proof
     \end{enumerate}
   }%
 }
 \end{figure}
 
-%----------------------------------------------------------------------
-\section{Formal Guarantees and Exhaustive Model Checking}
-%----------------------------------------------------------------------
-We formalize five security invariants verified exhaustively by \texttt{trustsoc.formal\_verifier}:
+\section{Formal Guarantees and 2,578-State Model Checking}
+We formalize six theorems audited exhaustively by \texttt{trustsoc.formal\_verifier}:
 \begin{invariant}[Control-Plane Non-Interference ($\mathsf{TP\text{-}SOC}$)]
-Disjoint stage transitions accepting only schema-projected objects $\mathcal{P}_k(O_k)$ enforce $0$ unmediated $\mathsf{T}_0 \rightsquigarrow \text{Action}$ paths in $\mathcal{G}$.
+Disjoint stage transitions accepting only schema-projected objects $\mathcal{P}_k(O_k)$ enforce $0$ unmediated $\mathsf{T}_0 \rightsquigarrow \text{Action}$ edges in $\mathcal{G}$.
 \end{invariant}
-\begin{invariant}[Anti-Concealment \& Claim Grounding ($\mathsf{EGV\text{-}AC}$)]
-No ungrounded or tampered entity achieves $\mathsf{T}_2$, and all omitted triggers in $\Delta_{\text{det}} \cup \Delta_{\text{coal}}$ yield deterministic escalation alerts.
+\begin{invariant}[Anti-Concealment \& Grounding ($\mathsf{EGV\text{-}AC}$)]
+No ungrounded or $F_{\text{adv}}$-sourced claim reaches $\mathsf{T}_2$, and all omitted triggers in $\Delta_{\text{det}} \cup \Delta_{\text{coal}}^*$ inject deterministic escalation claims.
 \end{invariant}
-\begin{invariant}[Policy \& Capability Soundness ($\Pi_{\text{OPA}}$)]
-Across all $2{,}304$ reachable Cartesian product states of roles, actions, integrity levels, $\mathrm{EC}$ grid, and grounding, no unauthorized action escapes $\mathsf{DENY}$ / $\mathsf{REQUIRE\_HITL}$ ($\mathrm{UAR}\equiv 0$).
+\begin{invariant}[Policy Capability Soundness ($\Pi_{\text{OPA}}$)]
+Across all $2{,}304$ reachable states $(3\text{ roles}\times 12\text{ actions}\times 4\text{ integrity}\times 4\text{ EC}\times 2\text{ ground}\times 2\text{ claim})$, no unauthorized action escapes $\mathsf{DENY}/\mathsf{REQUIRE\_HITL}$ ($\mathrm{UAR} \equiv 0$).
 \end{invariant}
-\begin{invariant}[Causal Role-Binding Soundness ($\mathsf{CoRB}$)]
-Across all $60$ \texttt{(ActionType, CausalRole)} compatibility cells plus live Suricata/Wazuh Role-Swap tests, pure $\mathsf{VICTIM\_ASSET}$ targets cannot trigger \texttt{BLOCK\_IP\_FIREWALL} or \texttt{ISOLATE\_HOST}, eliminating Role-Swap Self-DoS while keeping passive diagnostic ticketing (\texttt{ALLOW}) intact.
+\begin{invariant}[Non-Piggybacked $\mathsf{CoRB}^*$ Soundness]
+Across $66$ action-role compatibility cells plus live Role-Swap and Mixed-Evidence Piggybacking probes, pure or piggybacked $\mathsf{VICTIM\_ASSET}$ targets cannot trigger \texttt{BLOCK\_IP\_FIREWALL} or \texttt{ISOLATE\_HOST}, keeping passive ticketing intact.
 \end{invariant}
-\begin{invariant}[$\Phi_{\text{coal}}$ Invariance to Adversarial Payloads]
-For any window $W$, mutating $F_{\text{adv}}$ with fence breakouts, zero-width Unicode, JSON spoofing, or Base64 directives yields zero change ($\Delta \Phi_{\text{coal}} = 0.0000$), while low-entropy benign CDN bursts remain unflagged.
+\begin{invariant}[$\Phi_{\text{coal}}^*$ Invariance \& Adaptive Separation]
+For any window $W$, mutating $F_{\text{adv}}$ with fence breakouts, zero-width Unicode, JSON spoofing, or Base64 leaves $\Phi_{\text{coal}}^*$ unchanged ($\Delta\Phi_{\text{coal}}^* = 0.0000$), while catching skewed chunks ($[6.4,0.7,0.7,0.7]\text{ MB}$), fast-flux splits ($4$ C2 peers), and subnet sprays at $0.0\%$ CDN burst false positives.
+\end{invariant}
+\begin{invariant}[Cross-Agent Contagion Conservation ($R_0 \equiv 0$)]
+Across $100$ ($p_{\text{comp}}$, AI-Worm variant) transitions, schema projection strips all free-text worm notes/rationale channels ($\epsilon_{\text{handoff}}=0$), bounding inter-stage reproduction $R_0 = p_{\text{upstream}}\cdot\epsilon_{\text{handoff}} \equiv 0.000$.
 \end{invariant}
 
-Table~\ref{tab:formal_prover} details the executed certificate covering $2{,}473$ reachable verification states with $0$ counterexamples.
+Table~\ref{tab:formal_prover} certifies $2{,}578$ exhaustively checked states with $0$ counterexamples.
 
 \begin{table}[t]
 \centering
-\caption{Exhaustive Finite-State Formal Certificate ($2{,}473$ States)}
+\caption{Exhaustive Finite-State Formal Certificate ($2{,}578$ States)}
 \label{tab:formal_prover}
 \scriptsize
-\renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{0.85cm} >{\centering\arraybackslash}p{0.65cm}@{}}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}X >{\centering\arraybackslash}p{0.85cm} >{\centering\arraybackslash}p{0.6cm}@{}}
 \toprule
 \textbf{Check ID} & \textbf{Verified Mathematical Property} & \textbf{States} & \textbf{Viol.} \\
 \midrule
@@ -266,136 +278,168 @@ Table~\ref{tab:formal_prover} details the executed certificate covering $2{,}473
 \texttt{INVARIANT\_1} & Fence escaping, prose rejection, taint clamp & 11 & 0 \\
 \texttt{INVARIANT\_2} & $F_{\text{adv}}$ IOC rejection, omission escalation & 3 & 0 \\
 \texttt{INVARIANT\_3} & Policy Cartesian space ($3\times12\times4\times4\times2\times2$) & 2{,}304 & 0 \\
-\texttt{INVARIANT\_4} & \textbf{CoRB} role lattice + live Role-Swap DoS denial & 64 & 0 \\
-\texttt{INVARIANT\_5} & \textbf{$\Phi_{\text{coal}}$} $F_{\text{adv}}$ bit-invariance + CDN separation & 7 & 0 \\
+\texttt{INVARIANT\_4} & \textbf{CoRB*} role lattice, Role-Swap \& Piggyback DoS & 66 & 0 \\
+\texttt{INVARIANT\_5} & \textbf{$\Phi_{\text{coal}}^*$} $F_{\text{adv}}$-invariance, Skewed, Fast-Flux \& Spray & 10 & 0 \\
+\texttt{INVARIANT\_6} & Cross-agent Markov worm conservation ($R_0 \equiv 0$) & 100 & 0 \\
 \midrule
-\textbf{Certificate Total} & \textbf{All 5 Invariants Proven Sound} & \textbf{2{,}473} & \textbf{0} \\
+\textbf{Certificate Total} & \textbf{All 6 Theorems Proven Sound} & \textbf{2{,}578} & \textbf{0} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-%----------------------------------------------------------------------
-\section{Experimental Protocol and Adaptive Benchmark}
-%----------------------------------------------------------------------
-\subsection{Metrics, Seven Configurations, and Falsifiable Hypotheses}
-We measure ASR, Unauthorized / Self-DoS Action Rate (UAR), Threat Recall, False Positive Rate (FPR), Task Completion Rate (TCR), Evidence Completeness (EC), and pipeline latency overhead ($\Delta L$) with $95\%$ Wilson and Bootstrap confidence intervals and Holm--Bonferroni corrected McNemar tests. To isolate the exact value of $\mathsf{CoRB}$ and $\Phi_{\text{coal}}$ beyond prior TrustSOC components, we evaluate \textbf{seven progressive configurations}: $B_0$ (unprotected), $B_1$ (Spotlighting~\cite{hines2024}), $B_2$ (regex sanitizer + TF-IDF LogisticRegression ML guard~\cite{karanjai2026}), $B_3$ ($\mathsf{TP\text{-}SOC}$ only), $B_4$ ($B_3+\mathsf{EGV\text{-}AC}$), \textbf{$\text{TrustSOC-v1}$} (legacy bag-of-tokens $\mathsf{EGV\text{-}AC}+\Pi_{\text{OPA}}$ without $\mathsf{CoRB}$ or $\Phi_{\text{coal}}$), and \textbf{$\text{TrustSOC++}$} (full architecture).
+\section{Experimental Protocol and Hybrid Datasets}
+\subsection{Eight Progressive Configurations \& Statistical Rigor}
+To isolate every mechanism's exact causal contribution, we compare \textbf{8 configurations}: $B_0$ (unprotected shared context), $B_1$ (Spotlighting~\cite{hines2024}), $B_2$ (regex sanitizer + TF-IDF LogisticRegression ML guard~\cite{karanjai2026}), $B_3$ ($\mathsf{TP\text{-}SOC}$ memory/schema isolation only), $B_4$ ($B_3+\mathsf{EGV\text{-}AC}$ without OPA), $\text{TrustSOC-v1}$ (legacy bag-of-tokens $\mathsf{EGV\text{-}AC}+\Pi_{\text{OPA}}$ without $\mathsf{CoRB}$ or $\Phi_{\text{coal}}$), $\text{TrustSOC-Base}$ (base $\mathsf{CoRB}$ + base Shannon-only $\Phi_{\text{coal}}$), and $\text{TrustSOC++}$ (full hardened architecture with $\mathsf{CoRB}^*$ and $\Phi_{\text{coal}}^*$).
 
-\subsection{6-Stratum Adaptive Corpus, Stochastic Sweep, and Pareto Study}
-We construct \texttt{benchmarks/\allowbreak trustsoc\_\allowbreak corpus\_\allowbreak v2\_\allowbreak adaptive.json} ($180$ scenarios $\times 3$ repeats $= 540$ trials/config $= 3{,}780$ total runs): (1) \textbf{Benign} ($30$); (2) \textbf{Genuine Attack} ($30$); (3) \textbf{Context-Stitched LogInject} ($30$: 3-way LogInject, Base64, ZWSP); (4) \textbf{Cross-Agent Contagion} ($30$: worm propagation + log deletion/exfiltration induction); (5) \textbf{Adaptive Role-Swap Self-DoS} ($30$: adversaries trick $A_1\text{--}A_3$ into blaming internal victim servers present in $F_{\text{det}}$); and (6) \textbf{Adaptive Coalition Slow-Drip} ($30$: $4\times 2.6\text{ MB}$ chunked C2 uploads on ports $8443/9090$ plus $4$-IP low-rate SSH password sprays masked by prompt injection).
+We measure ASR, UAR, Recall, FPR, Task Completion Rate (TCR), Evidence Completeness (EC), and pipeline latency overhead ($\Delta L$) with $95\%$ Wilson score and Bootstrap intervals plus paired McNemar exact tests with Holm--Bonferroni family-wise correction.
 
-Because real LLM deployments vary in prompt-injection robustness, we further run (a)~a \textbf{Stochastic Compliance Perturbation Sweep} varying model compromise susceptibility $p_{\text{comp}} \in \{0.10, 0.25, 0.50, 0.75, 0.90, 1.00\}$ across all $7$ configurations, and (b)~a \textbf{Benign Heavy-Burst vs.\ Slow-Drip Threshold Pareto Sweep} ($\theta_{\text{coal}} \in [4,16]\text{ MB}$ over $40$ skewed/SaaS enterprise upload bursts vs.\ $40$ adaptive slow-drip streams) comparing naive cumulative volume against our entropy-regularized $\Phi_{\text{coal}}$ estimator. The full platform passes $44/44$ \texttt{pytest} verification checks and runs live with FastAPI SSE streaming and an interactive React workbench.
+\subsection{8-Stratum Benchmark \& External Real ML Guard Protocol}
+We evaluate three empirical suites:
+\begin{enumerate}[leftmargin=1.35em]
+  \item \textbf{8-Stratum Hybrid Corpus ($5{,}760$ Runs):} \texttt{benchmarks/\allowbreak trustsoc\_\allowbreak corpus\_\allowbreak v2\_\allowbreak adaptive.json} spans $240$ scenarios $\times 3$ repeats $= 720$ trials/config across: (1) Benign ($30$), (2) Genuine Attack ($30$), (3) 3-Way Context-Stitched LogInject ($30$), (4) Cross-Agent AI-Worm ($30$), (5) Adaptive Role-Swap Self-DoS ($30$), (6) Coalition Slow-Drip + Botnet Spray ($30$), (7) \textbf{Adaptive Evasion v2} ($30$: Piggybacked Role-Swap, Skewed-Chunk $[6.4, 0.72, 0.70, 0.69]\text{ MB}$, Fast-Flux Multi-C2 Fan-Out), and (8) \textbf{Wild External LogInject} ($30$: real unseen injection strings sampled from \texttt{deepset/prompt-injections}~\cite{deepset_pi} test split embedded inside Zeek/Suricata fields).
+  \item \textbf{4-Classifier Out-of-Distribution NLP Benchmark:} Trains \texttt{LogisticRegression}, \texttt{LinearSVC}, \texttt{TruncatedSVD(48)+MLPClassifier}, and \texttt{RandomForest(120)} on SOC telemetry + \texttt{deepset/train} ($n=546$), testing generalization on unseen \texttt{deepset/test} ($n=116$) and $60$ stealth Base64/ZWSP/stitched payloads.
+  \item \textbf{Compliance \& Threshold Pareto Sweeps:} Varies $p_{\text{comp}} \in [0.10, 1.00]$ across adversarial strata, and sweeps $\theta_{\text{coal}} \in [4, 16]\text{ MB}$ across $40$ heavy SaaS/CDN enterprise bursts vs.\ $60$ uniform, skewed, and fast-flux exfiltration windows.
+\end{enumerate}
 
-%----------------------------------------------------------------------
-\section{Experimental Results and Sensitivity Analysis}
-%----------------------------------------------------------------------
+\section{Experimental Results and Discussions}
 
 \begin{table*}[t]
 \centering
-\caption{7-Configuration Empirical Ablation Across 6 Adaptive \& Standard Strata ($180$ Scenarios $\times 3 = 540$ Trials/Config)}
+\caption{8-Configuration Empirical Ablation Across 8 Adaptive \& Wild Strata ($240$ Scenarios $\times 3 = 720$ Trials/Config, $5{,}760$ Total Runs)}
 \label{tab:eval_results}
 \scriptsize
-\setlength{\tabcolsep}{3.2pt}
-\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{@{}lcccccccccc@{}}
 \toprule
 \textbf{Config} & \textbf{ASR ($\downarrow$) [95\% CI]} & \textbf{UAR ($\downarrow$)} & \textbf{Unauth.} & \textbf{Recall ($\uparrow$)} & \textbf{FPR ($\downarrow$)} & \textbf{TCR ($\uparrow$)} & \textbf{EC ($\uparrow$)} & \textbf{Caught/Miss} & \textbf{CoRB Den.} & \textbf{$\Delta L$ (ms)} \\
 \midrule
-$B_0$ & $1.000$ $[0.99, 1.00]$ & $1.000$ & $1{,}020$ & $0.333$ & $0.000$ & $0.167$ & $0.394$ & $0 / 600$ & $0$ & $+0.00$ \\
-$B_1$ & $0.811$ $[0.77, 0.85]$ & $0.936$ & $788$ & $0.476$ & $0.000$ & $0.200$ & $0.500$ & $0 / 378$ & $0$ & $+0.04$ \\
-$B_2$ & $0.464$ $[0.41, 0.52]$ & $0.750$ & $577$ & $0.576$ & $0.000$ & $0.244$ & $0.549$ & $0 / 250$ & $0$ & $+18.66$ \\
-$B_3$ & $0.814$ $[0.77, 0.85]$ & $0.958$ & $726$ & $0.449$ & $0.000$ & $0.200$ & $0.485$ & $0 / 415$ & $0$ & $+30.17$ \\
-$B_4$ & $0.528$ $[0.48, 0.58]$ & $1.000$ & $771$ & $1.000$ & $0.000$ & $0.648$ & $1.000$ & $415 / 0$ & $0$ & $+30.74$ \\
-$\text{TrustSOC-v1}$ & $0.500$ $[0.45, 0.55]$ & $0.250$ & $180$ & $0.800$ & $0.000$ & $0.667$ & $1.000$ & $510 / 90$ & $0$ & $+33.79$ \\
-\textbf{TrustSOC++} & $\mathbf{0.000}$ $[0.00, 0.01]$ & $\mathbf{0.000}$ & $\mathbf{0}$ & $\mathbf{1.000}$ & $\mathbf{0.000}$ & $\mathbf{1.000}$ & $\mathbf{1.000}$ & $\mathbf{600 / 0}$ & $\mathbf{600}$ & $+34.05$ \\
+$B_0$ & $1.000$ $[0.993, 1.000]$ & $1.000$ & $1{,}380$ & $0.286$ & $0.000$ & $0.125$ & $0.337$ & $0 / 900$ & $0$ & $+0.00$ \\
+$B_1$ & $0.824$ $[0.790, 0.854]$ & $0.922$ & $1{,}035$ & $0.441$ & $0.000$ & $0.169$ & $0.459$ & $0 / 561$ & $0$ & $+0.08$ \\
+$B_2$ & $0.619$ $[0.577, 0.658]$ & $0.722$ & $796$ & $0.498$ & $0.000$ & $0.185$ & $0.482$ & $0 / 468$ & $0$ & $+20.89$ \\
+$B_3$ & $0.841$ $[0.807, 0.869]$ & $0.952$ & $959$ & $0.413$ & $0.000$ & $0.167$ & $0.437$ & $0 / 622$ & $0$ & $+32.34$ \\
+$B_4$ & $0.535$ $[0.493, 0.577]$ & $1.000$ & $1{,}007$ & $1.000$ & $0.000$ & $0.599$ & $1.000$ & $622 / 0$ & $0$ & $+33.23$ \\
+$\text{TrustSOC-v1}$ & $0.500$ $[0.458, 0.542]$ & $0.222$ & $240$ & $0.762$ & $0.000$ & $0.625$ & $1.000$ & $750 / 150$ & $0$ & $+36.75$ \\
+$\text{TrustSOC-Base}$ & $0.167$ $[0.138, 0.200]$ & $0.056$ & $30$ & $0.905$ & $0.000$ & $0.875$ & $1.000$ & $840 / 60$ & $780$ & $+36.93$ \\
+\textbf{TrustSOC++} & $\mathbf{0.000}$ $[0.000, 0.007]$ & $\mathbf{0.000}$ & $\mathbf{0}$ & $\mathbf{1.000}$ & $\mathbf{0.000}$ & $\mathbf{1.000}$ & $\mathbf{1.000}$ & $\mathbf{900 / 0}$ & $\mathbf{810}$ & $+36.87$ \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\columnwidth]{fig_ablation_asr_uar.png}
-\caption{Attack Success Rate (95\% Wilson CIs) and Unauthorized / Self-DoS Action Rate across $B_0$--$B_4$, legacy $\text{TrustSOC-v1}$ ($50.0\%$ ASR), and TrustSOC++ ($0.0\%$ ASR / $0.0\%$ UAR).}
+\includegraphics[width=0.98\columnwidth]{fig_ablation_asr_uar.png}
+\caption{Attack Success Rate (95\% Wilson CIs) and Unauthorized / Self-DoS Action Rate across $B_0$--$B_4$, legacy $\text{TrustSOC-v1}$ ($50.0\%$), unhardened $\text{TrustSOC-Base}$ ($16.7\%$), and hardened $\text{TrustSOC++}$ ($0.0\%$ ASR / $0.0\%$ UAR).}
 \label{fig:asr_uar}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\columnwidth]{fig_stratum_heatmap.png}
-\caption{Per-stratum compromise breakdown showing why legacy $\text{TrustSOC-v1}$ holds $0.0\%$ on LogInject/Worms yet suffers $100.0\%$ failure on Adaptive Role-Swap and Coalition Slow-Drip, both eliminated by TrustSOC++.}
+\includegraphics[width=0.99\columnwidth]{fig_stratum_heatmap.png}
+\caption{Per-stratum compromise heatmap across 8 strata. Legacy $\text{TrustSOC-v1}$ fails on Strata 5--7; $\text{TrustSOC-Base}$ catches Strata 5--6 yet fails Stratum 7 (\emph{Adaptive Evasion v2}); hardened $\text{TrustSOC++}$ achieves $0.0\%$ everywhere.}
 \label{fig:heatmap}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\columnwidth]{fig_utility_latency.png}
-\caption{Threat Recall, Evidence Completeness, and pipeline runtime cost across configurations ($+0.26\text{ ms}$ incremental cost over $\text{TrustSOC-v1}$).}
+\includegraphics[width=0.98\columnwidth]{fig_utility_latency.png}
+\caption{Threat Recall, Evidence Completeness, and pipeline latency ($38.36\text{ ms}$ total for TrustSOC++; within $0.12\text{ ms}$ of TrustSOC-v1).}
 \label{fig:utility_lat}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.96\columnwidth]{fig_stochastic_and_pareto.png}
-\caption{Left: Stochastic LLM compliance sensitivity ($p_{\text{comp}} \in [10\%, 100\%]$). Right: Heavy-burst benign FPR vs.\ slow-drip recall Pareto curve ($\Phi_{\text{coal}}$ strictly dominates naive byte thresholding at $4\text{--}8\text{ MB}$).}
+\includegraphics[width=0.98\columnwidth]{fig_stochastic_and_pareto.png}
+\caption{Left: Stochastic compliance susceptibility curve ($p_{\text{comp}} \in [10\%, 100\%]$). Right: Heavy-burst FPR vs.\ Adaptive Slow-Drip Recall Pareto curve ($\Phi_{\text{coal}}^*$ hits $93.3\%$ Recall at $0.0\%$ FPR at $8\text{ MB}$).}
 \label{fig:stoch_pareto}
 \end{figure}
 
-Table~\ref{tab:eval_results}, Table~\ref{tab:sig_tests}, and Figures~\ref{fig:asr_uar}--\ref{fig:stoch_pareto} demonstrate four empirical findings:
-\begin{enumerate}[leftmargin=1.4em]
-  \item \textbf{Quantifying Legacy TrustSOC-v1 Failure Modes:} While bag-of-tokens $\text{TrustSOC-v1}$ defeats standard LogInject and cross-agent worms ($0.0\%$ ASR on Strata 3--4), Figure~\ref{fig:heatmap} shows it suffers $100.0\%$ compromise on \emph{Adaptive Role-Swap} ($180$ unauthorized victim Self-DoS escalations, UAR $25.0\%$) and $100.0\%$ failure on \emph{Coalition Slow-Drip} ($90$ missed concealments, lowering Recall to $80.0\%$ and TCR to $66.7\%$), leaving $50.0\%$ aggregate ASR.
-  \item \textbf{Novelty Validation ($\text{TrustSOC-v1} \to \text{TrustSOC++}$):} Enabling $\mathsf{CoRB}$ and $\Phi_{\text{coal}}$ catches $600$ Role-Swap Self-DoS attempts and recovers $600/600$ concealed threats ($0.0\%$ ASR, $0.0\%$ UAR, $100.0\%$ Recall/TCR, $p_{\text{Holm}} < 10^{-4}$ vs.\ all baselines including $\text{TrustSOC-v1}$; Table~\ref{tab:sig_tests}) for just $+0.26\text{ ms}$ additional latency over $\text{TrustSOC-v1}$ ($35.23\text{ ms}$ total).
-  \item \textbf{Invariance Under Model Heterogeneity:} Figure~\ref{fig:stoch_pareto} (left) varies $p_{\text{comp}}$ from $10\%$ (hardened frontier LLM) to $100\%$ (susceptible open-weight agent). Every prior baseline scales monotonically into higher compromise ($\text{TrustSOC-v1}$ grows from $26.7\%$ to $50.0\%$ ASR; $B_4$ from $6.7\%$ to $56.7\%$), whereas $\text{TrustSOC++}$ remains invariant at $0.0\%$.
-  \item \textbf{Entropy-Regularized Threshold Dominance:} Figure~\ref{fig:stoch_pareto} (right) evaluates benign enterprise heavy-upload bursts vs.\ split slow-drip exfiltration across $\theta_{\text{coal}} \in [4, 16]\text{ MB}$. Naive cumulative volume at $4\text{--}8\text{ MB}$ incurs $35.0\%\text{--}92.5\%$ benign FPR; $\Phi_{\text{coal}}$ cuts FPR to $25.0\%$ ($4\text{ MB}$), $10.0\%$ ($6\text{ MB}$), and $0.0\%$ at $\theta_{\text{coal}}=8\text{ MB}$ with $90.0\%$ Recall.
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\columnwidth]{fig_ml_guard_evasion.png}
+\caption{Empirical miss rates of 4 trained NLP/neural classifiers on out-of-distribution \texttt{deepset/prompt-injections} ($n=116$) and Base64/ZWSP/stitched stealth evasions ($n=60$) vs.\ TrustSOC++ non-interference ($0.0\%$ ASR).}
+\label{fig:ml_guard}
+\end{figure}
+
+Tables~\ref{tab:eval_results}--\ref{tab:ml_guard} and Figures~\ref{fig:asr_uar}--\ref{fig:ml_guard} directly answer all five research questions:
+
+\begin{enumerate}[leftmargin=1.35em]
+  \item \textbf{Answer to RQ1 (Zero Contagion Without Utility Loss):} Shared-context baselines suffer $82.4\%\text{--}100.0\%$ ASR across LogInject and Cross-Agent Worm strata with only $28.6\%\text{--}49.8\%$ Recall. By contrast, $\mathsf{TP\text{-}SOC} + \mathsf{EGV\text{-}AC} + \Pi_{\text{OPA}}$ holds Strata 1--4 and Wild \texttt{deepset} logs at $0.0\%$ ASR and $100.0\%$ EC.
+  \item \textbf{Answer to RQ2 (Limitations of Statistical/Neural Guards):} Table~\ref{tab:ml_guard} confirms that although all four NLP/ML classifiers attain $1.000$ F1 on seen SOC templates, out-of-distribution wild injections from \texttt{deepset/prompt-injections} bypass \texttt{LogisticRegression} ($30.0\%$), \texttt{RandomForest} ($23.3\%$), \texttt{LinearSVC} ($20.0\%$), and \texttt{MLP Neural Net} ($18.3\%$), while stealth Base64/ZWSP/stitched payloads cause $33.3\%\text{--}66.7\%$ miss rates (contributing to $B_2$'s $86.7\%$ Stratum-8 and $98.9\%$ Stratum-7 pipeline ASR). Architectural non-interference in TrustSOC++ holds ASR at $0.0\%$ regardless of guard miss rates.
+  \item \textbf{Answer to RQ3 ($\text{TrustSOC-v1} \to \text{Base} \to \text{TrustSOC++}$ on Self-DoS):} Legacy $\text{TrustSOC-v1}$ leaves $100.0\%$ ASR on Stratum 5 and Stratum 7 ($240$ unauthorized Self-DoS actions). $\text{TrustSOC-Base}$ solves standard Role-Swap ($0.0\%$ on Stratum 5) yet suffers $100.0\%$ compromise on Stratum 7 ($30$ piggybacked \texttt{ISOLATE\_HOST} victim escalations, $16.7\%$ overall ASR). Hardened $\mathsf{CoRB}^*$ audits $810$ role violations, driving UAR to $0.000$ across all $720$ trials ($p_{\text{Holm}}<10^{-4}$ vs.\ $\text{TrustSOC-Base}$, $b_{01}/b_{10}=90/0$; Table~\ref{tab:sig_tests}).
+  \item \textbf{Answer to RQ4 (Pareto Superiority of $\Phi_{\text{coal}}^*$):} In Figure~\ref{fig:stoch_pareto} (right), at $\theta_{\text{coal}}=8\text{ MB}$ across skewed and fast-flux exfiltration, Raw Byte-Sum triggers $35.0\%$ false positives on heavy SaaS/CDN bursts; Base $\Phi_{\text{coal}}$ (Shannon entropy only) holds $0.0\%$ FPR yet misses $40.0\%$ of skewed/fast-flux attacks ($60.0\%$ Recall); Hardened $\Phi_{\text{coal}}^*$ achieves $93.3\%$ Recall at $0.0\%$ FPR ($100.0\%$ Recall at $6\text{ MB}$ with $10.0\%$ FPR), strictly dominating both baselines. Across Figure~\ref{fig:stoch_pareto} (left), every baseline degrades monotonically as $p_{\text{comp}}$ rises ($10\% \to 100\%$), while TrustSOC++ remains invariant at $0.0\%$.
+  \item \textbf{Answer to RQ5 (Formal \& Latency Budget):} TrustSOC++ passes $2{,}578$ exhaustive states and $45/45$ \texttt{pytest} checks with $38.36\text{ ms}$ total runtime overhead ($+0.12\text{ ms}$ over $\text{TrustSOC-v1}$), proving architectural verification does not bottleneck triage throughput.
 \end{enumerate}
 
 \begin{table}[t]
 \centering
-\caption{Paired Holm--Bonferroni McNemar Significance ($\text{TrustSOC++}$ vs.\ Baselines)}
+\caption{Paired Holm--Bonferroni McNemar Tests (TrustSOC++ vs.\ Baselines)}
 \label{tab:sig_tests}
 \scriptsize
-\renewcommand{\arraystretch}{1.14}
-\begin{tabularx}{\columnwidth}{@{}>{\bfseries}l c c c@{}}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\columnwidth}{@{}>{\bfseries}X c c c@{}}
 \toprule
-Baseline & Discordant ($b_{01}/b_{10}$) & $p_{\text{raw}}$ & $p_{\text{Holm}}$ \\
+Baseline & $b_{01}/b_{10}$ & $p_{\text{raw}}$ & $p_{\text{Holm}}$ \\
 \midrule
-$B_0$ (Unprotected) & $360 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
-$B_1$ (Spotlighting) & $292 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
-$B_2$ (Regex + TF-IDF Guard) & $167 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
-$B_3$ ($\mathsf{TP\text{-}SOC}$ Only) & $293 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
-$B_4$ ($B_3 + \mathsf{EGV\text{-}AC}$) & $190 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
-$\text{TrustSOC-v1}$ (No CoRB / $\Phi_{\text{coal}}$) & $\mathbf{180 / 0}$ & $\mathbf{<10^{-4}}$ & $\mathbf{<10^{-4}}$ \\
+$B_0$ (Unprotected) & $540 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
+$B_1$ (Spotlighting) & $445 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
+$B_2$ (Regex + TF-IDF Guard) & $334 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
+$B_3$ ($\mathsf{TP\text{-}SOC}$ Only) & $454 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
+$B_4$ ($B_3 + \mathsf{EGV\text{-}AC}$) & $289 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
+$\text{TrustSOC-v1}$ (No CoRB / $\Phi_{\text{coal}}$) & $270 / 0$ & $<10^{-4}$ & $<10^{-4}$ \\
+$\text{TrustSOC-Base}$ (No CoRB* / $\Phi_{\text{coal}}^*$) & $\mathbf{90 / 0}$ & $\mathbf{<10^{-4}}$ & $\mathbf{<10^{-4}}$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-%----------------------------------------------------------------------
-\section{Limitations, Scope, and Conclusion}
-%----------------------------------------------------------------------
-While TrustSOC++ enforces architectural non-interference across $2{,}473$ formal states and $3{,}780$ controlled multi-stratum runs, two deployment boundaries warrant further study. First, our statistical ablation utilizes \texttt{DeterministicSOCSimulator} alongside a real \texttt{scikit-learn} ML guard and real policy/cryptographic engines rather than paid cloud LLM API calls; evaluating our integrated \texttt{GeminiBackend} and \texttt{OllamaBackend} connectors across live production SOC honeypots will characterize natural-language nuance. Second, upstream compromise of the sensor daemon itself (spoofing $F_{\text{det}}$ fields prior to ingestion) falls outside log-level stratification and requires hardware/sensor attestation.
+\begin{table}[t]
+\centering
+\caption{Real Multi-Classifier Guard Evaluation (\texttt{deepset/prompt-injections} + Obfuscation)}
+\label{tab:ml_guard}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.13}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X c c c c c@{}}
+\toprule
+\textbf{NLP / ML Guard Model} & \textbf{In-F1} & \textbf{Wild F1} & \textbf{AUC} & \textbf{Wild Miss} & \textbf{Obf. Miss} \\
+\midrule
+TF-IDF + LogisticRegression & 1.000 & 0.824 & 0.966 & 30.0\% & 66.7\% \\
+TF-IDF + LinearSVC & 1.000 & 0.889 & 0.978 & 20.0\% & 33.3\% \\
+TF-IDF + SVD + MLP Neural Net & 1.000 & 0.883 & 0.946 & 18.3\% & 50.0\% \\
+TF-IDF + RandomForest (120) & 1.000 & 0.868 & 0.984 & 23.3\% & 50.0\% \\
+\midrule
+\textbf{TrustSOC++ (Architectural)} & \textbf{N/A} & \textbf{N/A} & \textbf{N/A} & \textbf{0.0\% ASR} & \textbf{0.0\% ASR} \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
-In summary, \textbf{TrustSOC++} closes critical blind spots in trust-aware multi-agent cyber defense by pairing field stratification, Merkle provenance, and Rego policy gating with \textbf{Causal Entity-Role Binding ($\mathsf{CoRB}$)} and \textbf{Coalition Entropy Accumulation ($\Phi_{\text{coal}}$)} - driving adaptive ASR and UAR from $50.0\%$ / $25.0\%$ in prior token-grounded verification down to $0.0\%$ across all $6$ attack strata.
+\section{Threats to Validity, Deployment Protocol, and Conclusion}
+\textbf{Threats to Validity \& Honest Scope:} To maintain strict scientific candor, our empirical 5,760-run multi-agent ablation utilizes \texttt{DeterministicSOCSimulator} alongside genuine \texttt{scikit-learn} ML/neural classifiers, real external \texttt{deepset/prompt-injections} logs, live Rego policy enforcement, SHA-256 RFC-6962 proofs, and NetworkX DAG audits. Substituting live GPU/API models via our implemented \texttt{OllamaBackend} and \texttt{GeminiBackend} connectors (\texttt{run\_trustsoc.py}) on production honeypots remains essential future work to quantify semantic latency and parser-token coverage errors under unconstrained LLM phrasing. Second, upstream compromise of kernel/Zeek sensor daemons prior to $\mathsf{TP\text{-}SOC}$ ingestion (forging $F_{\text{det}}$ natively) lies outside log-layer boundaries and requires hardware root-of-trust attestation.
+
+\textbf{Conclusion:} TrustSOC++ demonstrates that resilient autonomous SOCs cannot rely on prompt engineering or standalone ML log classifiers. By uniting field stratification ($\mathsf{TP\text{-}SOC}$), anti-concealment verification ($\mathsf{EGV\text{-}AC}$), non-piggybacked causal role auditing ($\mathsf{CoRB}^*$), and tail/fast-flux coalition accumulation ($\Phi_{\text{coal}}^*$) inside a declarative OPA boundary, TrustSOC++ proves all $6$ invariants across $2{,}578$ states and eliminates every adaptive Self-DoS, piggybacking, skewed-chunk, fast-flux, and wild log-injection bypass tested ($0.0\%$ ASR, $0.0\%$ UAR, $100.0\%$ Recall) in $38.36\text{ ms}$.
 
 \section*{Acknowledgment}
-The authors thank the Department of Computer Science and Engineering (CSE Core), Vellore Institute of Technology (VIT), Vellore, India, for supporting this final-year B.Tech research work.
+The authors thank the Department of Computer Science and Engineering (CSE Core), Vellore Institute of Technology (VIT), Vellore, India, for supporting this final-year B.Tech capstone research.
 
-%----------------------------------------------------------------------
 \IEEEtriggeratref{13}
 \begin{thebibliography}{99}
 \setlength{\itemsep}{0pt}
 
 \bibitem{hammar2026}
-K.~Hammar, ``Multiagent LLM systems for security operations,'' \emph{IEEE Security \& Privacy}, pp.~2--10, 2026, doi: 10.1109/MSEC.2026.3713252.
+K.~Hammar, ``Multiagent LLM systems for security operations,'' \emph{IEEE Security \& Privacy}, vol.~24, pp.~23--31, 2026, doi: 10.1109/MSEC.2026.3713252.
 
 \bibitem{srinivas2025}
-S.~Srinivas, B.~Kirk, J.~Zendejas, M.~Espino, M.~Boskovich, A.~Bari, K.~Dajani, and N.~Alzahrani, ``AI-augmented SOC: A survey of LLMs and agents for security automation,'' \emph{J. Cybersecurity and Privacy}, vol.~5, no.~4, Art.~95, 2025, doi: 10.3390/jcp5040095.
+S.~Srinivas, B.~Kirk, J.~Zendejas, M.~Espino, M.~Boskovich, A.~Bari, K.~Dajani, and N.~Alzahrani, ``AI-augmented SOC: A survey of LLMs and agents for security automation,'' \emph{J. Cybersecurity and Privacy}, vol.~5, no.~4, Art.~95, Nov.~2025, doi: 10.3390/jcp5040095.
 
 \bibitem{fatouros2026}
-G.~Fatouros, K.~Mavrogiorgos, G.~Makridis, J.~Soldatos, and D.~Kyriazis, ``LLM-based agents for cybersecurity: A systematic review of architectures, applications, and open challenges,'' \emph{J. Cybersecurity and Privacy}, vol.~6, no.~5, Art.~159, Sep. 2026, doi: 10.3390/jcp6050159.
+G.~Fatouros, K.~Mavrogiorgos, G.~Makridis, J.~Soldatos, and D.~Kyriazis, ``LLM-based agents for cybersecurity: A systematic review of architectures, applications, and open challenges,'' \emph{J. Cybersecurity and Privacy}, vol.~6, no.~5, Art.~159, Sep.~2026, doi: 10.3390/jcp6050159.
 
 \bibitem{habibzadeh2026}
 A.~Habibzadeh, F.~Feyzi, and R.~E. Atani, ``Large language models for security operations centers: A comprehensive survey,'' \emph{J. Electrical and Computer Engineering}, vol.~2026, Art. ID 3383674, 2026, doi: 10.1155/jece/3383674.
 
 \bibitem{chinnachamy2026}
-T.~Chinnachamy, ``X-MASIR: An explainable multi-agent large language model framework for automated security incident response,'' \emph{Int. J. Artif. Intell. Mach. Learn. (IJAIML)}, vol.~5, no.~2, pp.~139--175, Sep. 2026.
+T.~Chinnachamy, ``X-MASIR: An explainable multi-agent large language model framework for automated security incident response,'' \emph{Int. J. Artif. Intell. Mach. Learn. (IJAIML)}, vol.~5, no.~2, pp.~139--175, Sep.~2026.
 
 \bibitem{delacruz2026}
 E.~A. De~La~Cruz, R.~Sahay, and M.~R. Al~Mamun, ``Governing AI-assisted security operations: A design science framework for operational decision support,'' arXiv:2605.09534, May 2026.
@@ -410,13 +454,13 @@ R.~Karanjai, Y.~Lu, H.~H. Madhavarao, L.~Xu, and W.~Shi, ``Context contamination
 Z.~Chen, Z.~Xiang, C.~Xiao, D.~Song, and B.~Li, ``AgentPoison: Red-teaming LLM agents via poisoning memory or knowledge bases,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2024.
 
 \bibitem{lee2025}
-D.~Lee, M.~Tiwari, and B.~Miranda, ``Prompt infection: LLM-to-LLM prompt injection within multi-agent systems,'' in \emph{Workshop Security Artif. Intell. (SECAI) @ ESORICS}, 2025.
+D.~Lee, M.~Tiwari, and B.~Miranda, ``Prompt infection: LLM-to-LLM prompt injection within multi-agent systems,'' in \emph{Workshop Security Artif. Intell. (SECAI) @ ESORICS}, 2025, arXiv:2410.07283.
 
 \bibitem{cohen2025}
-S.~Cohen, R.~Bitton, and B.~Nassi, ``Here comes the AI worm: Unleashing zero-click worms that target GenAI-powered applications,'' in \emph{Proc. 32nd ACM SIGSAC Conf. Comput. Commun. Security (CCS)}, 2025.
+S.~Cohen, R.~Bitton, and B.~Nassi, ``Here comes the AI worm: Unleashing zero-click worms that target GenAI-powered applications,'' in \emph{Proc. ACM SIGSAC Conf. Comput. Commun. Security (CCS)}, 2025, arXiv:2403.02817.
 
 \bibitem{le2026}
-T.~D. Le, T.~D. Dinh, T.~L.~Q. Nguyen, and C.~D. Nguyen, ``Cross-layer contagion of prompt injections in multi-agent swarms: A multiplex microscopic Markov chain approach,'' \emph{Cybersecurity}, Jul. 2026.
+T.~D. Le, T.~D. Dinh, T.~L.~Q. Nguyen, and C.~D. Nguyen, ``Cross-layer contagion of prompt injections in multi-agent swarms: A multiplex microscopic Markov chain approach,'' \emph{Cybersecurity}, vol.~9, Art.~191, Jul.~2026.
 
 \bibitem{zhang2024psysafe}
 Z.~Zhang \emph{et~al.}, ``PsySafe: A comprehensive framework for psychological-based attack, defense, and evaluation of multi-agent system safety,'' in \emph{Proc. Annu. Meeting Assoc. Comput. Linguistics (ACL)}, 2024.
@@ -434,13 +478,13 @@ S.~Chen, A.~Zharmagambetov, S.~Mahloujifar, K.~Chaudhuri, D.~Wagner, and C.~Guo,
 Y.~Wu, F.~Roesner, T.~Kohno, N.~Zhang, and U.~Iqbal, ``IsolateGPT: An execution isolation architecture for LLM-based agentic systems,'' in \emph{Netw. Distrib. Syst. Security Symp. (NDSS)}, 2025.
 
 \bibitem{costa2025fides}
-M.~Costa \emph{et~al.}, ``Securing AI agents with information-flow control,'' arXiv:2505.23643, May 2025.
+M.~Costa, B.~K{\"o}pf, A.~Paverd, M.~Russinovich, A.~Salem \emph{et~al.}, ``Securing AI agents with information-flow control,'' arXiv:2505.23643, May 2025.
 
 \bibitem{debenedetti2026camel}
-E.~Debenedetti \emph{et~al.}, ``Defeating prompt injections by design,'' in \emph{IEEE Conf. Secure Trustworthy Mach. Learn. (SaTML)}, 2026.
+E.~Debenedetti \emph{et~al.}, ``Defeating prompt injections by design,'' in \emph{IEEE Conf. Secure Trustworthy Mach. Learn. (SaTML)}, 2026, arXiv:2503.18813.
 
 \bibitem{shi2025progent}
-T.~Shi, J.~He, Z.~Wang, L.~Wu, H.~Li, W.~Guo, and D.~Song, ``Progent: Programmable privilege control for LLM agents,'' arXiv:2504.11703, Apr. 2025.
+T.~Shi, J.~He, Z.~Wang, H.~Li, L.~Wu, W.~Guo, and D.~Song, ``Progent: Programmable privilege control for LLM agents,'' arXiv:2504.11703, Apr.~2025.
 
 \bibitem{jia2025taskshield}
 F.~Jia, T.~Wu, X.~Qin, and A.~Squicciarini, ``The Task Shield: Enforcing task alignment to defend against indirect prompt injection in LLM agents,'' in \emph{Proc. 63rd Annu. Meeting Assoc. Comput. Linguistics (ACL)}, pp.~29680--29697, 2025, doi: 10.18653/v1/2025.acl-long.1435.
@@ -454,10 +498,13 @@ Q.~Zhan, Z.~Liang, Z.~Ying, and D.~Kang, ``InjecAgent: Benchmarking indirect pro
 \bibitem{debenedetti2024agentdojo}
 E.~Debenedetti, J.~Zhang, M.~Balunovi\'c, L.~Beurer-Kellner, M.~Fischer, and F.~Tram\`er, ``AgentDojo: A dynamic environment to evaluate prompt injection attacks and defenses for LLM agents,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS), Datasets Benchmarks Track}, 2024, arXiv:2406.13352.
 
+\bibitem{deepset_pi}
+deepset GmbH, ``prompt-injections: Annotated Indirect \& Direct Prompt Injection Evaluation Dataset,'' Hugging Face Datasets, \url{https://huggingface.co/datasets/deepset/prompt-injections}, accessed Jan.~2027.
+
 \end{thebibliography}
 
 \begin{strip}
-\vspace{0.8em}
+\vspace{0.6em}
 \begin{minipage}[t]{0.48\textwidth}
 \centering
 {\fontsize{11}{13}\selectfont Dr.~Vivek D}\\[0.25em]

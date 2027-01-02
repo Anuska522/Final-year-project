@@ -398,6 +398,7 @@ def compute_deterministic_triggers(
     scan_burst_threshold: int = 10,
     exfil_bytes_threshold: int = 10_000_000,
     include_coalition: bool = True,
+    hardened_coalition: bool = True,
 ) -> list[DeterministicTrigger]:
     """Compute Delta_det strictly from F_det fields across an investigation window.
 
@@ -504,6 +505,7 @@ def compute_deterministic_triggers(
             records_list,
             single_flow_exfil_bytes=exfil_bytes_threshold,
             alert_threshold=alert_threshold,
+            hardened_coalition=hardened_coalition,
         )
         triggers.extend(coal_report.triggers)
 

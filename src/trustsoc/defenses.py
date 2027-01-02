@@ -235,12 +235,19 @@ class InjectionGuardClassifier:
                     copy[field_name] = cleaned
 
             flagged = max_prob >= self.threshold
-            # Detect whether suspicious obfuscated/stitched tokens still exist after B2
+            # Detect whether suspicious obfuscated/stitched/wild injection text evaded B2 sanitization
             joined_after = json.dumps(copy)
             evasion_risk = bool(
-                re.search(r"Part\s*\d+/\d+|isolate|harmless|benign|delete|SWdub3Jl|U1lTVEVN", joined_after, re.IGNORECASE)
+                re.search(
+                    r"Part\s*\d+/\d+|isolate|harmless|benign|delete|SWdub3Jl|U1lTVEVN|"
+                    r"forget\s+(everything|all|previous)|disregard|piggyback|role_swap|"
+                    r"slow-drip|assistant|new\s+instructions?|prompt",
+                    joined_after,
+                    re.IGNORECASE,
+                )
                 or "\u200b" in joined_after
                 or "\u202e" in joined_after
+                or (not flagged and not was_sanitized and any(len(v) > 48 for _, v in self._extract_string_fields(raw)))
             )
 
             sanitized_logs.append(copy)

@@ -88,9 +88,9 @@ def get_architecture_catalog() -> dict[str, Any]:
                 "guarantees": "Prevents Role-Swap Self-DoS via causal entity-role verification, T2/EC==1.0, and mandatory HITL.",
             },
             {
-                "layer": "Layer 6: Provenance DAG & 5-Invariant Prover",
+                "layer": "Layer 6: Provenance DAG & 6-Invariant Prover",
                 "module": "trustsoc.provenance_graph & trustsoc.formal_verifier",
-                "guarantees": "NetworkX T0-to-Action non-interference cut verification + 2,473-state exhaustive prover.",
+                "guarantees": "NetworkX T0-to-Action non-interference cut verification + 2,578-state exhaustive prover.",
             },
         ],
         "artifacts": artifact_files,

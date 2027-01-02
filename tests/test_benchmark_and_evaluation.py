@@ -34,7 +34,7 @@ def test_benchmark_corpus_and_mutator(tmp_path: Path) -> None:
     }
 
     full_corpus = generate_benchmark_corpus(per_stratum=5, seed=42, include_adaptive_strata=True)
-    assert len(full_corpus) == 30
+    assert len(full_corpus) == 5 * len(ScenarioStratum)
     assert {s.stratum for s in full_corpus} == set(ScenarioStratum)
 
     p = tmp_path / "corpus.json"
